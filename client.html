@@ -432,7 +432,7 @@ function sizeStage() {
 // ------------------------------------------------------------- connection
 
 function connect() {
-  socket = new WebSocket(`ws://${location.host}/ws`);
+  socket = new WebSocket(`${location.protocol === "https:" ? "wss" : "ws"}://${location.host}/ws`);
   socket.onopen = () => { document.getElementById("dot").classList.add("on"); if (fitting) sendSize(); };
   socket.onclose = () => { document.getElementById("dot").classList.remove("on"); setTimeout(connect, 1000); };
   socket.onmessage = (event) => {
