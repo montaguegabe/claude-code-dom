@@ -10,10 +10,11 @@
  *   Avoid     Resizing individual elements (padding, margin, width, height, a
  *             different font size on one element). The page would drift from
  *             the layout the app believes in, and clicks would land off target.
+ *             This limit is gone in flow mode: see the second half of this file.
  *
  * Hooks: .box, .text, .raw, .clickable, #caret, [data-bg], [data-border="round"],
- * [data-open-border], [data-scroll], [data-component="..."], and one custom
- * property per app colour: rgb(215,119,87) reads --c-215-119-87 first.
+ * [data-open-border], [data-scroll], [data-component="..."], [data-color="..."],
+ * and one custom property per app colour: rgb(215,119,87) reads --c-215-119-87 first.
  */
 
 :root {
@@ -52,8 +53,8 @@ body {
   border-color: var(--line);
 }
 
-/* Open borders are the rules around the prompt: fade them out at the ends. */
-.box[data-open-border]::before {
+/* Rules, like the ones around the prompt: fade them out at the ends. */
+.box[data-open-border="horizontal"]::before {
   border-image: linear-gradient(90deg, transparent, var(--line) 12%, var(--line) 88%, transparent) 1;
 }
 
@@ -73,3 +74,81 @@ body {
 
 ::selection { background: color-mix(in srgb, var(--accent) 28%, transparent); }
 a { text-decoration-color: color-mix(in srgb, currentColor 40%, transparent); text-underline-offset: 3px; }
+
+/* ------------------------------------------------------------------ flow mode
+ *
+ * Started with ./claude-dom --flow, the page is a document instead of a grid of
+ * cells, so every section can have its own padding, margin, width and font.
+ * Sections are named by what they are:
+ *
+ *   [data-kind="user"][data-part="text"]        something you typed
+ *   [data-kind="assistant"][data-part="text"]   Claude's reply
+ *   [data-kind="assistant"][data-part="thinking"]
+ *   [data-part="tool_use"][data-tool="Bash"]    a tool call
+ *   [data-part="tool_result"]                   its output
+ *   [data-kind="system"][data-subkind="turn_duration"]
+ *   [data-md="prose"], "code", "list_item", "table", "blockquote"   blocks in a message
+ *   .md-table                                   a markdown table, as a real <table>
+ *   [data-dock]                                 the prompt area
+ *   [data-kind="prompt-input"]                  the input in it (keep it monospace)
+ *
+ * The app's own spacing is held in custom properties: --mt --mr --mb --ml for
+ * margin, --pt --pr --pb --pl for padding, --rg --cg for gaps. Setting margin or
+ * padding on an element replaces it; setting one of the properties adjusts one side.
+ */
+
+:root[data-mode="flow"] {
+  --page-width: 860px;
+  --prose: 15px/1.65 -apple-system, "Segoe UI", Inter, sans-serif;
+  --tint: color-mix(in srgb, var(--fg) 4%, transparent);
+}
+:root[data-mode="flow"] body { padding: 26px 28px 0; }
+
+/* What you typed: a bubble with air around the text. */
+[data-mode="flow"] [data-kind="user"][data-part="text"] { margin-top: 30px; }
+[data-mode="flow"] [data-kind="user"][data-part="text"] [data-bg] {
+  margin: 0; padding: 12px 18px; border-radius: 18px; font: var(--prose);
+}
+
+/* Claude's reply: proportional type, each kind of block with its own spacing. */
+[data-mode="flow"] [data-kind="assistant"][data-part="text"] { margin-top: 10px; }
+[data-mode="flow"] [data-kind="assistant"] :is([data-md="prose"], [data-md="list_item"], [data-md="blockquote"]) { font: var(--prose); }
+[data-mode="flow"] [data-md="list_item"] { padding-left: 6px; }
+[data-mode="flow"] [data-md="list_item"] + [data-md="list_item"] { margin-top: 5px; }
+[data-mode="flow"] [data-color="ansi256(105)"] {
+  font: 0.88em ui-monospace, "SF Mono", Menlo, monospace; padding: 1px 5px; border-radius: 5px; background: var(--tint);
+}
+
+[data-mode="flow"] [data-md="code"] {
+  margin: 16px 0 8px; padding: 14px 18px; border-radius: 12px;
+  background: var(--tint); border: 1px solid var(--line); font-size: 13px;
+}
+
+[data-mode="flow"] [data-md="table"] { margin: 18px 0 10px; }
+[data-mode="flow"] .md-table {
+  border-collapse: separate; border-spacing: 0; overflow: hidden;
+  border: 1px solid var(--line); border-radius: 12px; font: 14px/1.5 -apple-system, "Segoe UI", Inter, sans-serif;
+}
+[data-mode="flow"] .md-table :is(th, td) { border: 0; border-top: 1px solid var(--line); padding: 9px 16px; }
+[data-mode="flow"] .md-table th { border-top: 0; background: var(--tint); }
+
+/* Tool calls: a compact card, the output joined to the call above it. */
+[data-mode="flow"] :is([data-part="tool_use"], [data-part="tool_result"]) > .box {
+  padding: 7px 14px; font-size: 12.5px; background: var(--tint); border: 1px solid var(--line);
+}
+[data-mode="flow"] [data-part="tool_use"] { margin-top: 14px; }
+[data-mode="flow"] [data-part="tool_use"] > .box { border-radius: 10px; }
+[data-mode="flow"] [data-part="tool_use"]:has(+ [data-part="tool_result"]) > .box { border-radius: 10px 10px 0 0; }
+[data-mode="flow"] [data-part="tool_use"] + [data-part="tool_result"] > .box { border-top: 0; border-radius: 0 0 10px 10px; }
+[data-mode="flow"] [data-part="tool_result"] > .box { border-radius: 10px; opacity: 0.85; }
+[data-mode="flow"] [data-part="tool_use"] [data-component="ToolUse"] > .box { margin-top: 0; }
+
+[data-mode="flow"] [data-kind="system"] { font-size: 12px; }
+
+/* The prompt: a card that stays at the bottom of the window. */
+[data-mode="flow"] [data-dock] { margin-top: 22px; padding-bottom: 16px; }
+[data-mode="flow"] [data-dock] > .box {
+  padding: 2px 16px 10px; border-radius: 18px; background: var(--bg);
+  border: 1px solid var(--line); box-shadow: 0 10px 30px -14px color-mix(in srgb, var(--fg) 45%, transparent);
+}
+[data-mode="flow"] [data-dock] > .box > .box { margin-top: 0; }

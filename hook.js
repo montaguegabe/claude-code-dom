@@ -20,13 +20,21 @@ const os = require("os");
 const BUNFS_ROOT = "/$bunfs/root/";
 const ANCHOR = /=(\w+)\.default\(\{getRootHostContext:/;
 const CURSOR_ANCHOR = /this\.cursorDeclaration=(\w+)\}/;
-const PATCH_VERSION = 2; // bump when the patching below changes, to rebuild the cache
+// The markdown renderer wraps each block (prose, code, list, table) in a box but
+// only keeps the block's kind in a local variable. This passes it on as a prop.
+const BLOCK_ANCHOR = /\{marginTop:(\w+),maxWidth:(\w+)==="prose"\?(\w+):void 0,children:/g;
+const PATCH_VERSION = 3; // bump when the patching below changes, to rebuild the cache
 const SPECIFIER = /\/\$bunfs\/root\/([\w.-]+\.js)/g;
 const HERE = __dirname;
 
 // Children (hooks, the Bash tool, bun scripts) must not inherit the preload.
 const port = Number(process.env.CC_DOM_PORT || 4777);
 delete process.env.BUN_OPTIONS;
+
+// With the alternate screen off, Claude Code keeps the whole transcript in the
+// tree as one column with no scroll boxes, so the page can flow and scroll like
+// a document. The launcher's --flow flag sets this.
+const mode = process.env.CLAUDE_CODE_DISABLE_ALTERNATE_SCREEN === "1" ? "flow" : "grid";
 
 const isClaudeCli = typeof Bun !== "undefined" && Bun.main === BUNFS_ROOT + "cli";
 const interactive = isClaudeCli && process.stdout.isTTY && process.stdin.isTTY;
@@ -91,6 +99,7 @@ function buildCache() {
   if (!renderer) return null;
 
   const rewritten = new Set([renderer]);
+  let blocks = false;
   const queue = [renderer];
   while (queue.length > 0) {
     for (const importer of importers.get(queue.pop()) ?? []) {
@@ -112,9 +121,14 @@ function buildCache() {
         // Optional: the text cursor is declared to the renderer, not kept in the tree.
         .replace(CURSOR_ANCHOR, "this.cursorDeclaration=$1;globalThis.__ccDomCursor($1)}");
     }
+    // Optional: without it, code blocks and prose are not told apart.
+    source = source.replace(BLOCK_ANCHOR, (_whole, margin, kind, width) => {
+      blocks = true;
+      return `{marginTop:${margin},maxWidth:${kind}==="prose"?${width}:void 0,ccDomBlock:${kind},children:`;
+    });
     fs.writeFileSync(path.join(dir, name), source);
   }
-  const cache = { dir, renderer, rewritten: [...rewritten] };
+  const cache = { dir, renderer, rewritten: [...rewritten], blocks };
   fs.writeFileSync(manifest, JSON.stringify(cache));
   return cache;
 }
@@ -224,9 +238,9 @@ function wrap(config) {
     ...config,
     createInstance(type, props, ...rest) {
       const node = config.createInstance.call(this, type, props, ...rest);
-      const entry = { type: node.nodeName || type, props: serializeProps(props) };
+      const entry = { type: node.nodeName || type, props: serializeProps(props), tags: tagsFor(rest[2]) };
       const id = register(node, entry);
-      pending.push({ op: "create", id, type: entry.type, props: entry.props });
+      pending.push({ op: "create", id, type: entry.type, props: entry.props, tags: entry.tags });
       return node;
     },
     createTextInstance(text, ...rest) {
@@ -269,6 +283,45 @@ function wrap(config) {
   };
 }
 
+// What a host node *is* (a user message, a tool call, a markdown table) is not
+// in the host tree, but the React components above it carry it in their props.
+// Component names are minified; prop names are not, so those are what is read.
+function describe(props, put) {
+  // A transcript row shows one content block of one message.
+  const content = props.message?.message?.content;
+  const part = props.param ?? (typeof content === "string" ? { type: "text" } : content?.[0]);
+  put("kind", props.message?.type);
+  put("subkind", props.message?.subtype);
+  put("part", part?.type);
+  put("tool", part?.type === "tool_use" ? part.name : undefined);
+  // ccDomBlock is "prose", "code", "list" or "block"; a "block" holds one
+  // component whose token says whether it is a table or a blockquote.
+  const block = props.ccDomBlock === "block" ? props.children?.props?.token?.type ?? "block" : props.ccDomBlock;
+  put("md", props.token?.type ?? props.item?.type ?? block);
+  put("lang", props.token?.lang);
+  if (typeof props.cursorOffset === "number" && typeof props.commitEdit === "function") put("kind", "prompt-input");
+}
+
+// A node is tagged by the components between it and its host parent, which
+// makes it the outermost element of whatever those components render. A tag an
+// outer element already carries is not repeated on the elements inside it.
+function tagsFor(fiber) {
+  const own = {};
+  let outer = false;
+  for (let at = fiber?.return, hops = 0; at && hops < 400; at = at.return, hops++) {
+    if (typeof at.type === "string") { outer = true; continue; }
+    const props = at.memoizedProps ?? at.pendingProps;
+    if (props === null || typeof props !== "object") continue;
+    describe(props, (key, value) => {
+      if (typeof value !== "string" || value === "") return;
+      if (outer) { if (own[key] === value) delete own[key]; }
+      else if (!(key in own)) own[key] = value;
+    });
+    if (outer && Object.keys(own).length === 0) break;
+  }
+  return Object.keys(own).length > 0 ? own : undefined;
+}
+
 function cursorState() {
   const id = cursor && ids.get(cursor.node.deref());
   return id === undefined || id === null ? null : { id, x: cursor.x, y: cursor.y };
@@ -277,9 +330,9 @@ function cursorState() {
 function snapshot() {
   const nodes = [];
   for (const [id, entry] of shadow) {
-    nodes.push({ id, type: entry.type, props: entry.props, text: entry.text, hidden: entry.hidden, scroll: entry.scroll, children: entry.children });
+    nodes.push({ id, type: entry.type, props: entry.props, tags: entry.tags, text: entry.text, hidden: entry.hidden, scroll: entry.scroll, children: entry.children });
   }
-  return { kind: "snapshot", roots, nodes, cursor: cursorState(), terminal: terminalSize(), theme: theme() };
+  return { kind: "snapshot", mode, roots, nodes, cursor: cursorState(), terminal: terminalSize(), theme: theme() };
 }
 
 function terminalSize() {
@@ -307,9 +360,8 @@ function startServer() {
         return srv.upgrade(request) ? undefined : new Response("expected websocket", { status: 400 });
       }
       if (url.pathname === "/snapshot.json") return Response.json(snapshot());
-      if (url.pathname === "/") return page("client.html", "text/html; charset=utf-8");
-      if (url.pathname === "/theme.css") return page("theme.css", "text/css; charset=utf-8");
-      return new Response("not found", { status: 404 });
+      const file = url.pathname === "/" ? "client.html" : url.pathname.slice(1);
+      return file in PAGE_FILES ? page(file, PAGE_FILES[file]) : new Response("not found", { status: 404 });
     },
     websocket: {
       open(socket) {
@@ -324,6 +376,7 @@ function startServer() {
         const message = JSON.parse(String(raw));
         if (message.kind === "input") process.stdin.push(Buffer.from(message.data, "utf8"));
         else if (message.kind === "resize") setSizeOverride(socket, message.size);
+        else if (message.kind === "click") click(message);
       },
     },
   });
@@ -331,9 +384,9 @@ function startServer() {
   installSizeOverride();
   process.stdout.on("resize", () => broadcast({ kind: "terminal", terminal: terminalSize() }));
 
-  // Saving theme.css restyles open pages; saving client.html reloads them.
+  // Saving theme.css restyles open pages; saving a client file reloads them.
   fs.watch(HERE, (_event, name) => {
-    if (name === "theme.css" || name === "client.html") broadcast({ kind: "changed", name });
+    if (name in PAGE_FILES) broadcast({ kind: "changed", name });
   }).unref();
 
   // Scroll offsets are set imperatively on host nodes, outside React commits,
@@ -342,6 +395,14 @@ function startServer() {
     if (clients.size > 0) syncScroll();
   }, 33).unref();
 }
+
+// The page: markup, base styles, script, and the user's theme.
+const PAGE_FILES = {
+  "client.html": "text/html; charset=utf-8",
+  "client.css": "text/css; charset=utf-8",
+  "client.js": "text/javascript; charset=utf-8",
+  "theme.css": "text/css; charset=utf-8",
+};
 
 // Read on every request, so edits show up on reload without restarting claude.
 function page(name, type) {
@@ -389,6 +450,51 @@ function setSizeOverride(socket, size) {
   sizeOverride = size ? { columns: Math.max(20, size.columns | 0), rows: Math.max(5, size.rows | 0) } : null;
   sizeOwner = size ? socket : null;
   process.stdout.emit("resize");
+}
+
+// A click on an element of the page, for when the app is not reading mouse
+// reports (it only does in fullscreen). This is the renderer's own dispatch,
+// minus the hit test: focus the nearest focusable node, then let the click
+// bubble through the onClick handlers above the target.
+function click({ id, x = 0, y = 0, mods }) {
+  const target = live.get(id)?.deref();
+  if (!target) return;
+  const at = target.cachedLayout;
+  let stopped = false;
+  const event = {
+    col: at ? Math.floor(at.x + x * at.width) : 0,
+    row: at ? Math.floor(at.y + y * at.height) : 0,
+    localCol: 0,
+    localRow: 0,
+    cellIsBlank: false,
+    hyperlinkUrl: undefined,
+    isWindowActivation: false,
+    mods: { shift: false, alt: false, ctrl: false, ...mods },
+    defaultAllowed: false,
+    allowDefault() { this.defaultAllowed = true; },
+    dropAsStray() {},
+    endClickChain() {},
+    preventDefault() {},
+    stopPropagation() {},
+    stopImmediatePropagation() { stopped = true; },
+    consume() { stopped = true; },
+    didStopImmediatePropagation: () => stopped,
+  };
+  let root = target;
+  while (root.parentNode) root = root.parentNode;
+  for (let node = target; node; node = node.parentNode) {
+    if (typeof node.attributes?.tabIndex !== "number") continue;
+    root.focusManager?.handleClickFocus(node);
+    break;
+  }
+  for (let node = target; node && !stopped; node = node.parentNode) {
+    const handler = node._eventHandlers?.onClick;
+    if (!handler) continue;
+    const layout = node.cachedLayout;
+    if (layout) Object.assign(event, { localCol: event.col - layout.x, localRow: event.row - layout.y });
+    event.defaultAllowed = false;
+    handler(event);
+  }
 }
 
 function syncScroll() {
