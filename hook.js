@@ -1,0 +1,405 @@
+// Preload for the stock Claude Code binary (a Bun standalone executable).
+//
+//   BUN_OPTIONS="--preload /abs/path/hook.js" claude
+//
+// It does three things, all in-process and without touching the binary:
+//   1. Redirects the one embedded chunk that holds the terminal React renderer
+//      to a patched copy, so the reconciler's host config passes through wrap().
+//   2. Mirrors every host mutation (create / append / update / remove) into a
+//      shadow tree and streams it to browsers over a WebSocket.
+//   3. Feeds keys and mouse input from the browser back into the app through
+//      stdin, as the byte sequences a terminal would send.
+//
+// The terminal renderer keeps running: the browser is a second host for the
+// same React tree, drawn as real DOM instead of terminal cells.
+
+const fs = require("fs");
+const path = require("path");
+const os = require("os");
+
+const BUNFS_ROOT = "/$bunfs/root/";
+const ANCHOR = /=(\w+)\.default\(\{getRootHostContext:/;
+const CURSOR_ANCHOR = /this\.cursorDeclaration=(\w+)\}/;
+const PATCH_VERSION = 2; // bump when the patching below changes, to rebuild the cache
+const SPECIFIER = /\/\$bunfs\/root\/([\w.-]+\.js)/g;
+const HERE = __dirname;
+
+// Children (hooks, the Bash tool, bun scripts) must not inherit the preload.
+const port = Number(process.env.CC_DOM_PORT || 4777);
+delete process.env.BUN_OPTIONS;
+
+const isClaudeCli = typeof Bun !== "undefined" && Bun.main === BUNFS_ROOT + "cli";
+const interactive = isClaudeCli && process.stdout.isTTY && process.stdin.isTTY;
+
+if (interactive) activate();
+
+function activate() {
+  const cache = buildCache();
+  if (!cache) {
+    console.error("[claude-code-dom] renderer chunk not found; running unmodified");
+    return;
+  }
+  const rewritten = new Set(cache.rewritten);
+  Bun.plugin({
+    name: "claude-code-dom",
+    setup(build) {
+      // Only dynamic import() and require() reach resolver plugins inside a
+      // standalone executable; static imports between embedded chunks do not.
+      // That is why every chunk that leads to the renderer lives in the cache.
+      build.onResolve({ filter: /^\/\$bunfs\/root\/[\w.-]+\.js$/ }, (args) => {
+        const name = args.path.slice(BUNFS_ROOT.length);
+        return rewritten.has(name) ? { path: path.join(cache.dir, name) } : undefined;
+      });
+    },
+  });
+  globalThis.__ccDomWrap = (createReconciler) => (config) => createReconciler(wrap(config));
+  globalThis.__ccDomCursor = (declaration) => {
+    cursor = declaration && { node: new WeakRef(declaration.node), x: declaration.relativeX, y: declaration.relativeY };
+    queueMicrotask(() => {
+      pending.push({ op: "cursor", cursor: cursorState() });
+      flush();
+    });
+  };
+  startServer();
+}
+
+// ---------------------------------------------------------------------------
+// 1. Patched copy of the renderer chunk and of every chunk that imports it
+//    (built once per binary build, then reused)
+// ---------------------------------------------------------------------------
+
+function buildCache() {
+  const stat = fs.statSync(process.execPath);
+  const key = `${path.basename(fs.realpathSync(process.execPath))}-${stat.size}-${Math.floor(stat.mtimeMs)}-p${PATCH_VERSION}`;
+  const dir = path.join(os.homedir(), ".cache", "claude-code-dom", key);
+  const manifest = path.join(dir, "manifest.json");
+  if (fs.existsSync(manifest)) return JSON.parse(fs.readFileSync(manifest, "utf8"));
+
+  const sources = new Map();
+  const importers = new Map(); // chunk -> chunks that reference it
+  let renderer = null;
+  for (const name of fs.readdirSync(BUNFS_ROOT)) {
+    if (!name.endsWith(".js")) continue;
+    const source = fs.readFileSync(BUNFS_ROOT + name, "utf8");
+    sources.set(name, source);
+    if (ANCHOR.test(source)) renderer = name;
+    for (const match of source.matchAll(SPECIFIER)) {
+      if (!importers.has(match[1])) importers.set(match[1], new Set());
+      importers.get(match[1]).add(name);
+    }
+  }
+  if (!renderer) return null;
+
+  const rewritten = new Set([renderer]);
+  const queue = [renderer];
+  while (queue.length > 0) {
+    for (const importer of importers.get(queue.pop()) ?? []) {
+      if (rewritten.has(importer)) continue;
+      rewritten.add(importer);
+      queue.push(importer);
+    }
+  }
+
+  fs.mkdirSync(dir, { recursive: true });
+  for (const name of rewritten) {
+    let source = sources.get(name)
+      // The copy on disk has no bytecode attached.
+      .replace(/^\/\/ @bun @bytecode/, "// @bun")
+      .replace(SPECIFIER, (whole, target) => (rewritten.has(target) ? path.join(dir, target) : whole));
+    if (name === renderer) {
+      source = source
+        .replace(ANCHOR, "=globalThis.__ccDomWrap($1.default)({getRootHostContext:")
+        // Optional: the text cursor is declared to the renderer, not kept in the tree.
+        .replace(CURSOR_ANCHOR, "this.cursorDeclaration=$1;globalThis.__ccDomCursor($1)}");
+    }
+    fs.writeFileSync(path.join(dir, name), source);
+  }
+  const cache = { dir, renderer, rewritten: [...rewritten] };
+  fs.writeFileSync(manifest, JSON.stringify(cache));
+  return cache;
+}
+
+// ---------------------------------------------------------------------------
+// 2. Host config wrapper: shadow tree + op stream
+// ---------------------------------------------------------------------------
+
+const ids = new WeakMap(); // host node -> id
+const shadow = new Map(); // id -> { type, props, text, hidden, children, parent }
+const roots = []; // ids of container nodes
+const live = new Map(); // id -> WeakRef(host node), for reading scroll offsets
+let cursor = null; // { node: WeakRef, x, y } in cells relative to the node
+let nextId = 1;
+let pending = [];
+const clients = new Set();
+
+function idOf(node) {
+  let id = ids.get(node);
+  if (id === undefined) {
+    // First sight of a node the reconciler did not create: a root container.
+    id = register(node, { type: node.nodeName || "ink-root", props: {} });
+    roots.push(id);
+    pending.push({ op: "root", id, type: shadow.get(id).type });
+  }
+  return id;
+}
+
+function register(node, entry) {
+  const id = nextId++;
+  ids.set(node, id);
+  live.set(id, new WeakRef(node));
+  shadow.set(id, { children: [], parent: null, hidden: false, ...entry });
+  return id;
+}
+
+function serializeProps(props) {
+  const out = {};
+  for (const [key, value] of Object.entries(props)) {
+    if (key === "children" || key === "ref" || key === "key") continue;
+    if (typeof value === "function") out[key] = "ƒ";
+    else if (value === undefined) continue;
+    else if (value !== null && typeof value === "object") {
+      try {
+        out[key] = JSON.parse(JSON.stringify(value, (_k, v) => (typeof v === "function" ? "ƒ" : v)));
+      } catch {
+        out[key] = "[unserializable]";
+      }
+    } else out[key] = value;
+  }
+  return out;
+}
+
+function detach(childId) {
+  const child = shadow.get(childId);
+  if (!child || child.parent === null) return;
+  const parent = shadow.get(child.parent);
+  if (parent) parent.children = parent.children.filter((c) => c !== childId);
+  child.parent = null;
+}
+
+function drop(id) {
+  const entry = shadow.get(id);
+  if (!entry) return;
+  for (const child of entry.children) drop(child);
+  shadow.delete(id);
+  live.delete(id);
+}
+
+function wrap(config) {
+  const insert = (original) =>
+    function (parent, child, before) {
+      const result = original.call(this, parent, child, before);
+      const parentId = idOf(parent);
+      const childId = idOf(child);
+      const beforeId = before ? idOf(before) : null;
+      detach(childId);
+      const entry = shadow.get(parentId);
+      const at = beforeId === null ? -1 : entry.children.indexOf(beforeId);
+      if (at < 0) entry.children.push(childId);
+      else entry.children.splice(at, 0, childId);
+      shadow.get(childId).parent = parentId;
+      pending.push({ op: "insert", parent: parentId, child: childId, before: beforeId });
+      return result;
+    };
+  const remove = (original) =>
+    function (parent, child) {
+      const result = original.call(this, parent, child);
+      const childId = ids.get(child);
+      if (childId !== undefined) {
+        detach(childId);
+        drop(childId);
+        pending.push({ op: "remove", child: childId });
+      }
+      return result;
+    };
+  const setHidden = (original, hidden) =>
+    function (node, ...rest) {
+      const result = original.call(this, node, ...rest);
+      const id = idOf(node);
+      shadow.get(id).hidden = hidden;
+      pending.push({ op: "hidden", id, hidden });
+      return result;
+    };
+
+  return {
+    ...config,
+    createInstance(type, props, ...rest) {
+      const node = config.createInstance.call(this, type, props, ...rest);
+      const entry = { type: node.nodeName || type, props: serializeProps(props) };
+      const id = register(node, entry);
+      pending.push({ op: "create", id, type: entry.type, props: entry.props });
+      return node;
+    },
+    createTextInstance(text, ...rest) {
+      const node = config.createTextInstance.call(this, text, ...rest);
+      const id = register(node, { type: "#text", text });
+      pending.push({ op: "create", id, type: "#text", text });
+      return node;
+    },
+    appendInitialChild: insert(config.appendInitialChild),
+    appendChild: insert(config.appendChild),
+    appendChildToContainer: insert(config.appendChildToContainer),
+    insertBefore: insert(config.insertBefore),
+    insertInContainerBefore: insert(config.insertInContainerBefore),
+    removeChild: remove(config.removeChild),
+    removeChildFromContainer: remove(config.removeChildFromContainer),
+    commitUpdate(node, type, oldProps, newProps, ...rest) {
+      const result = config.commitUpdate.call(this, node, type, oldProps, newProps, ...rest);
+      const id = idOf(node);
+      const props = serializeProps(newProps);
+      shadow.get(id).props = props;
+      pending.push({ op: "props", id, props });
+      return result;
+    },
+    commitTextUpdate(node, oldText, newText) {
+      const result = config.commitTextUpdate.call(this, node, oldText, newText);
+      const id = idOf(node);
+      shadow.get(id).text = newText;
+      pending.push({ op: "text", id, text: newText });
+      return result;
+    },
+    hideInstance: setHidden(config.hideInstance, true),
+    unhideInstance: setHidden(config.unhideInstance, false),
+    hideTextInstance: setHidden(config.hideTextInstance, true),
+    unhideTextInstance: setHidden(config.unhideTextInstance, false),
+    resetAfterCommit(...args) {
+      const result = config.resetAfterCommit.apply(this, args);
+      flush();
+      return result;
+    },
+  };
+}
+
+function cursorState() {
+  const id = cursor && ids.get(cursor.node.deref());
+  return id === undefined || id === null ? null : { id, x: cursor.x, y: cursor.y };
+}
+
+function snapshot() {
+  const nodes = [];
+  for (const [id, entry] of shadow) {
+    nodes.push({ id, type: entry.type, props: entry.props, text: entry.text, hidden: entry.hidden, scroll: entry.scroll, children: entry.children });
+  }
+  return { kind: "snapshot", roots, nodes, cursor: cursorState(), terminal: terminalSize(), theme: theme() };
+}
+
+function terminalSize() {
+  return { columns: process.stdout.columns || 80, rows: process.stdout.rows || 24 };
+}
+
+function flush() {
+  if (pending.length === 0) return;
+  const ops = pending;
+  pending = [];
+  if (clients.size > 0) broadcast({ kind: "ops", ops });
+}
+
+// ---------------------------------------------------------------------------
+// 3. Local server: page, WebSocket, input, size and scroll sync
+// ---------------------------------------------------------------------------
+
+function startServer() {
+  const server = Bun.serve({
+    hostname: "127.0.0.1",
+    port,
+    fetch(request, srv) {
+      const url = new URL(request.url);
+      if (url.pathname === "/ws") {
+        return srv.upgrade(request) ? undefined : new Response("expected websocket", { status: 400 });
+      }
+      if (url.pathname === "/snapshot.json") return Response.json(snapshot());
+      if (url.pathname === "/") {
+        return new Response(Bun.file(path.join(HERE, "client.html")), { headers: { "content-type": "text/html; charset=utf-8" } });
+      }
+      return new Response("not found", { status: 404 });
+    },
+    websocket: {
+      open(socket) {
+        clients.add(socket);
+        socket.send(JSON.stringify(snapshot()));
+      },
+      close(socket) {
+        clients.delete(socket);
+        if (sizeOwner === socket) setSizeOverride(null, null);
+      },
+      message(socket, raw) {
+        const message = JSON.parse(String(raw));
+        if (message.kind === "input") process.stdin.push(Buffer.from(message.data, "utf8"));
+        else if (message.kind === "resize") setSizeOverride(socket, message.size);
+      },
+    },
+  });
+  server.unref();
+  installSizeOverride();
+  process.stdout.on("resize", () => broadcast({ kind: "terminal", terminal: terminalSize() }));
+
+  // Scroll offsets are set imperatively on host nodes, outside React commits,
+  // so they are polled while a browser is attached.
+  setInterval(() => {
+    if (clients.size > 0) syncScroll();
+  }, 33).unref();
+}
+
+function broadcast(message) {
+  const text = JSON.stringify(message);
+  for (const client of clients) client.send(text);
+}
+
+// The app lays itself out for a terminal of columns x rows. A browser may take
+// over those numbers so the React tree is laid out for the browser window.
+let sizeOverride = null;
+let sizeOwner = null;
+
+function installSizeOverride() {
+  const out = process.stdout;
+  for (const key of ["columns", "rows"]) {
+    let holder = out;
+    while (holder && !Object.getOwnPropertyDescriptor(holder, key)) holder = Object.getPrototypeOf(holder);
+    const original = holder ? Object.getOwnPropertyDescriptor(holder, key) : { value: out[key], writable: true };
+    let stored = original.value;
+    Object.defineProperty(out, key, {
+      configurable: true,
+      enumerable: true,
+      get() {
+        if (sizeOverride) return sizeOverride[key];
+        return original.get ? original.get.call(out) : stored;
+      },
+      set(value) {
+        if (original.set) original.set.call(out, value);
+        else stored = value;
+      },
+    });
+  }
+  const getWindowSize = out.getWindowSize;
+  out.getWindowSize = function () {
+    return sizeOverride ? [sizeOverride.columns, sizeOverride.rows] : getWindowSize.call(this);
+  };
+}
+
+function setSizeOverride(socket, size) {
+  sizeOverride = size ? { columns: Math.max(20, size.columns | 0), rows: Math.max(5, size.rows | 0) } : null;
+  sizeOwner = size ? socket : null;
+  process.stdout.emit("resize");
+}
+
+function syncScroll() {
+  const ops = [];
+  for (const [id, entry] of shadow) {
+    const style = entry.props?.style;
+    if (!style || (style.overflowY ?? style.overflow) !== "scroll") continue;
+    const node = live.get(id)?.deref();
+    if (!node) continue;
+    const top = node.scrollTopRendered ?? node.scrollTop ?? 0;
+    const sticky = node.stickyScroll ?? Boolean(node.attributes?.stickyScroll);
+    if (entry.scroll && entry.scroll.top === top && entry.scroll.sticky === sticky) continue;
+    entry.scroll = { top, sticky };
+    ops.push({ op: "scroll", id, top, sticky });
+  }
+  if (ops.length > 0) broadcast({ kind: "ops", ops });
+}
+
+function theme() {
+  const configDir = process.env.CLAUDE_CONFIG_DIR || os.homedir();
+  const file = path.join(configDir, ".claude.json");
+  if (!fs.existsSync(file)) return "dark";
+  return String(JSON.parse(fs.readFileSync(file, "utf8")).theme || "dark").includes("light") ? "light" : "dark";
+}

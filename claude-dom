@@ -1,0 +1,8 @@
+#!/bin/bash
+# Run the stock Claude Code binary with its React tree mirrored to a browser.
+# Every argument is passed through to claude.
+set -euo pipefail
+here="$(cd "$(dirname "$0")" && pwd)"
+export CC_DOM_PORT="${CC_DOM_PORT:-4777}"
+echo "Claude Code DOM: http://127.0.0.1:${CC_DOM_PORT}/  (add ?fit to lay the app out for the browser window)"
+BUN_OPTIONS="--preload ${here}/hook.js" exec "${CLAUDE_BIN:-claude}" "$@"
