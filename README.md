@@ -26,9 +26,16 @@ The patch itself is two expressions. One passes the host config through a wrappe
 
 Input goes the other way as the bytes a terminal would send: keys, bracketed paste, and SGR mouse reports for wheel, click and hover. They are pushed into `process.stdin`, so the app's own input parser and hit testing handle them.
 
+## Styling
+
+`theme.css` is loaded after the built-in styles, and saving it restyles open pages immediately (the `theme.css` button in the page turns it off for comparison). The file's header comment lists the selector hooks. The rule of thumb: the app still lays itself out on a character grid and clicks are mapped back through that grid, so anything that only paints is free (colours, radius, shadows, gradients, transitions), anything that resizes every cell together is fine (font, font size, `--rh`, body padding), and resizing individual elements makes the page drift from the layout the app believes in.
+
+Every colour the app uses is routed through a custom property, so `rgb(215,119,87)` can be remapped with `--c-215-119-87`. Runs of box-drawing and block characters are stretched to the row height, so tables and the logo stay solid when rows get taller.
+
 ## Limits
 
 - The terminal renderer is still the layout brain. App components ask it for sizes and scroll positions, so the browser view is laid out on the same character grid (a full replacement would need a DOM-backed stand-in for those measurement APIs).
 - Text wraps by browser rules, so long lines can break at slightly different places than in the terminal.
-- Border titles, the block-character logo's exact cell fill, and IME composition are not handled.
+- Border titles and IME composition are not handled.
+- Markdown tables arrive as box-drawing text, not as table structure, so they can be recoloured but not restyled as real tables.
 - It depends on Claude Code internals (the host config shape, a few node field names). A release that changes them needs the anchors in `hook.js` updated.

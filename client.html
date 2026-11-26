@@ -18,7 +18,7 @@
   }
   html, body { height: 100%; }
   body {
-    margin: 0; background: var(--bg); color: var(--fg); overflow: auto;
+    margin: 0; box-sizing: border-box; background: var(--bg); color: var(--fg); overflow: auto;
     font: 14px/var(--rh) "SF Mono", Menlo, Monaco, "Cascadia Mono", Consolas, monospace;
     font-variant-ligatures: none; -webkit-font-smoothing: antialiased;
   }
@@ -33,6 +33,7 @@
   .text { display: block; min-width: 0; flex-shrink: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
   .text.truncate { white-space: pre; overflow: hidden; text-overflow: ellipsis; }
   .raw { margin: 0; font: inherit; white-space: pre; flex-shrink: 0; overflow: hidden; }
+  .draw { display: inline-block; transform: scaleY(var(--stretch, 1)); }
   .hidden { display: none !important; }
   .inverse { background: var(--fg); color: var(--bg); }
   a { color: inherit; text-decoration: underline; cursor: pointer; }
@@ -68,12 +69,15 @@
   @keyframes blink { 50% { opacity: 0; } }
   #probe { position: absolute; visibility: hidden; white-space: pre; }
 </style>
+<!-- User styling, loaded last so it wins. See theme.css for what is safe to change. -->
+<link id="user-theme" rel="stylesheet" href="/theme.css">
 </head>
 <body>
 <div id="bar">
   <span id="dot"></span><span id="stats">connecting</span>
   <button id="fit" aria-pressed="false" title="Lay the app out for this window instead of the terminal's size">Fit window</button>
-  <button id="theme" title="Switch light and dark">Theme</button>
+  <button id="theme" title="Switch light and dark">Light/dark</button>
+  <button id="styled" aria-pressed="true" title="Turn theme.css on or off">theme.css</button>
 </div>
 <span id="probe"></span>
 <div id="stage"><div id="caret" hidden></div></div>
@@ -94,9 +98,18 @@ let rowHeight = 17;
 function measureCell() {
   const probe = document.getElementById("probe");
   probe.textContent = "0".repeat(200);
-  cellWidth = probe.getBoundingClientRect().width / 200;
+  const glyphs = probe.getBoundingClientRect();
+  cellWidth = glyphs.width / 200;
   rowHeight = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--rh"));
   document.documentElement.style.setProperty("--cw", cellWidth + "px");
+  // Stretch factor for .draw runs: row height over the real ink height of a
+  // vertical line glyph, with a little overlap so segments always meet.
+  const body = getComputedStyle(document.body);
+  const context = document.createElement("canvas").getContext("2d");
+  context.font = `${body.fontSize} ${body.fontFamily}`;
+  const ink = context.measureText("\u2502");
+  const inkHeight = ink.actualBoundingBoxAscent + ink.actualBoundingBoxDescent || glyphs.height;
+  document.documentElement.style.setProperty("--stretch", Math.max(1, (rowHeight / inkHeight) * 1.08));
 }
 
 const cols = (n) => (typeof n === "number" ? `calc(${n} * var(--cw))` : n);
@@ -122,7 +135,10 @@ function color(value) {
     const index = ANSI_NAMES.indexOf(bright ? name.slice(0, -6) : name);
     return index < 0 ? "" : `var(--a${index + (bright ? 8 : 0)})`;
   }
-  return value; // rgb(...) and #hex are already CSS
+  // Each app colour is routed through a custom property, so a theme can remap
+  // it: rgb(215,119,87) becomes var(--c-215-119-87, rgb(215,119,87)).
+  const rgb = /^rgb\((\d+),\s*(\d+),\s*(\d+)\)$/.exec(value);
+  return rgb ? `var(--c-${rgb[1]}-${rgb[2]}-${rgb[3]}, ${value})` : value;
 }
 
 // ------------------------------------------------- box style -> flexbox CSS
@@ -191,6 +207,14 @@ function applyBox(el, style) {
   if (style.backgroundColor) css.backgroundColor = color(style.backgroundColor);
   else if (style.opaque) css.backgroundColor = "var(--bg)";
 
+  // Attributes for theme selectors; none of them affect layout by themselves.
+  const mark = (name, value) => (value ? el.setAttribute(name, value) : el.removeAttribute(name));
+  mark("data-bg", style.backgroundColor ? "1" : "");
+  mark("data-border", border ? String(style.borderStyle) : "");
+  mark("data-open-border", border && !(border.top && border.bottom && border.left && border.right) ? "1" : "");
+  mark("data-scroll", overflowY === "scroll" ? "1" : "");
+  mark("data-direction", style.flexDirection || "row");
+
   el.classList.toggle("bordered", !!border);
   if (border) {
     const look = BORDER_LOOK[typeof style.borderStyle === "string" ? style.borderStyle : "single"] || BORDER_LOOK.single;
@@ -232,15 +256,33 @@ function applyTextStyles(el, textStyles, isBlock, style) {
 
 const ESCAPE = /\x1b\[([0-9;:]*)m|\x1b\]8;[^;]*;([^\x07\x1b]*)(?:\x07|\x1b\\)|\x1b\[[0-9;?]*[A-Za-z]|\x1b\][^\x07\x1b]*(?:\x07|\x1b\\)/g;
 
+// Box-drawing and block characters only join up when rows are exactly one
+// glyph tall. Runs of them are wrapped so CSS can stretch them to the row
+// height, which keeps table lines and the logo solid at any --rh.
+const DRAWING = /[\u2500-\u259F]+/g;
+
+function appendText(parent, text) {
+  let last = 0;
+  for (const match of text.matchAll(DRAWING)) {
+    parent.append(text.slice(last, match.index));
+    const run = document.createElement("span");
+    run.className = "draw";
+    run.textContent = match[0];
+    parent.append(run);
+    last = match.index + match[0].length;
+  }
+  parent.append(text.slice(last));
+}
+
 function renderText(el, text) {
   el.textContent = "";
-  if (!text.includes("\x1b")) { el.textContent = text; return; }
+  if (!text.includes("\x1b")) { appendText(el, text); return; }
   let state = {}, href = "", last = 0;
   const emit = (chunk) => {
     if (!chunk) return;
     const span = document.createElement(href ? "a" : "span");
     if (href) { span.href = href; span.target = "_blank"; span.rel = "noreferrer"; }
-    span.textContent = chunk;
+    appendText(span, chunk);
     applyTextStyles(span, state, false);
     el.append(span);
   };
@@ -334,6 +376,7 @@ function applyProps(id, props) {
     if (type === "ink-link" && typeof (props.href ?? props.url) === "string") el.href = props.href ?? props.url;
   }
   el.classList.toggle("clickable", props.onClick !== undefined);
+  if (typeof props.renderComponent === "string") el.dataset.component = props.renderComponent;
 }
 
 function forget(el) {
@@ -440,8 +483,18 @@ function connect() {
     if (message.kind === "snapshot") applySnapshot(message);
     else if (message.kind === "terminal") { terminal = message.terminal; sizeStage(); }
     else if (message.kind === "ops") for (const op of message.ops) applyOp(op);
+    else if (message.kind === "changed") { changed(message.name); return; }
     settle();
   };
+}
+
+// Live styling loop: theme.css is swapped in place, and since it may change
+// the cell size, the grid is measured again afterwards.
+function changed(name) {
+  if (name === "client.html") { location.reload(); return; }
+  const link = document.getElementById("user-theme");
+  link.onload = () => { measureCell(); settle(); if (fitting) sendSize(); };
+  link.href = `/theme.css?${Date.now()}`;
 }
 
 function send(message) {
@@ -536,8 +589,14 @@ let fitting = localStorage.getItem("ccdom-fit") === "1" || new URLSearchParams(l
 function sendSize() {
   send({
     kind: "resize",
-    size: fitting ? { columns: Math.floor(document.documentElement.clientWidth / cellWidth), rows: Math.floor(innerHeight / rowHeight) } : null,
+    size: fitting ? { columns: Math.floor(available("Left", "Right", document.documentElement.clientWidth) / cellWidth), rows: Math.floor(available("Top", "Bottom", innerHeight) / rowHeight) } : null,
   });
+}
+
+// Window space minus body padding, so a theme can put margins around the app.
+function available(before, after, total) {
+  const style = getComputedStyle(document.body);
+  return total - parseFloat(style[`padding${before}`]) - parseFloat(style[`padding${after}`]);
 }
 
 function showFit() {
@@ -555,6 +614,15 @@ document.getElementById("theme").addEventListener("click", () => {
   const next = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
   document.documentElement.dataset.theme = next;
   localStorage.setItem("ccdom-theme", next);
+});
+
+document.getElementById("styled").addEventListener("click", (event) => {
+  const link = document.getElementById("user-theme");
+  link.disabled = !link.disabled;
+  event.currentTarget.setAttribute("aria-pressed", String(!link.disabled));
+  measureCell();
+  settle();
+  if (fitting) sendSize();
 });
 
 let resizeTimer = 0;

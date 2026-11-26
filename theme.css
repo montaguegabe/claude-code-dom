@@ -1,0 +1,75 @@
+/* Your styling for the browser view. Saving this file restyles open pages at once.
+ *
+ * Claude Code still lays itself out on a grid of character cells, and clicks and
+ * scrolling are mapped back through that grid. So there are three kinds of change:
+ *
+ *   Free      Anything that only paints: colours, radius, shadows, gradients,
+ *             opacity, transitions, the caret, hover effects.
+ *   Grid-wide Things that resize every cell together: font, font size, --rh
+ *             (row height), body padding. The app re-fits itself to the window.
+ *   Avoid     Resizing individual elements (padding, margin, width, height, a
+ *             different font size on one element). The page would drift from
+ *             the layout the app believes in, and clicks would land off target.
+ *
+ * Hooks: .box, .text, .raw, .clickable, #caret, [data-bg], [data-border="round"],
+ * [data-open-border], [data-scroll], [data-component="..."], and one custom
+ * property per app colour: rgb(215,119,87) reads --c-215-119-87 first.
+ */
+
+:root {
+  --rh: 22px;
+  --radius: 10px;
+  --accent: #c2553a;
+  --bg: #faf8f3;
+  --fg: #26241f;
+  --line: #d9d4c7;
+  --c-215-119-87: var(--accent); /* Claude orange */
+  --c-240-240-240: #efeadd;      /* user message background */
+}
+:root[data-theme="dark"] {
+  --bg: #1c1b19;
+  --fg: #ece9e1;
+  --line: #45423b;
+  --c-55-55-55: #2b2925;
+}
+
+body {
+  font-family: ui-monospace, "SF Mono", Menlo, monospace;
+  font-size: 13.5px;
+  padding: 18px 26px;
+  background: radial-gradient(1200px 500px at 85% -10%, color-mix(in srgb, var(--accent) 9%, transparent), transparent), var(--bg);
+}
+
+/* Anything with a background becomes a soft pill instead of a hard bar. */
+.box[data-bg] {
+  border-radius: var(--radius);
+  box-shadow: 0 1px 0 color-mix(in srgb, var(--fg) 8%, transparent);
+}
+
+/* Closed borders (tables, dialogs) get rounded corners and a quieter line. */
+.box.bordered:not([data-open-border])::before {
+  border-radius: var(--radius);
+  border-color: var(--line);
+}
+
+/* Open borders are the rules around the prompt: fade them out at the ends. */
+.box[data-open-border]::before {
+  border-image: linear-gradient(90deg, transparent, var(--line) 12%, var(--line) 88%, transparent) 1;
+}
+
+.raw {
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--fg) 4%, transparent);
+  box-shadow: 0 0 0 8px color-mix(in srgb, var(--fg) 4%, transparent);
+}
+
+.clickable { cursor: pointer; border-radius: 6px; transition: background-color 0.15s; }
+.clickable:hover { background-color: color-mix(in srgb, var(--accent) 12%, transparent); }
+
+#caret {
+  width: 2px; border-radius: 1px; mix-blend-mode: normal;
+  background: var(--accent) !important;
+}
+
+::selection { background: color-mix(in srgb, var(--accent) 28%, transparent); }
+a { text-decoration-color: color-mix(in srgb, currentColor 40%, transparent); text-underline-offset: 3px; }

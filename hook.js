@@ -307,9 +307,8 @@ function startServer() {
         return srv.upgrade(request) ? undefined : new Response("expected websocket", { status: 400 });
       }
       if (url.pathname === "/snapshot.json") return Response.json(snapshot());
-      if (url.pathname === "/") {
-        return new Response(Bun.file(path.join(HERE, "client.html")), { headers: { "content-type": "text/html; charset=utf-8" } });
-      }
+      if (url.pathname === "/") return page("client.html", "text/html; charset=utf-8");
+      if (url.pathname === "/theme.css") return page("theme.css", "text/css; charset=utf-8");
       return new Response("not found", { status: 404 });
     },
     websocket: {
@@ -332,11 +331,22 @@ function startServer() {
   installSizeOverride();
   process.stdout.on("resize", () => broadcast({ kind: "terminal", terminal: terminalSize() }));
 
+  // Saving theme.css restyles open pages; saving client.html reloads them.
+  fs.watch(HERE, (_event, name) => {
+    if (name === "theme.css" || name === "client.html") broadcast({ kind: "changed", name });
+  }).unref();
+
   // Scroll offsets are set imperatively on host nodes, outside React commits,
   // so they are polled while a browser is attached.
   setInterval(() => {
     if (clients.size > 0) syncScroll();
   }, 33).unref();
+}
+
+// Read on every request, so edits show up on reload without restarting claude.
+function page(name, type) {
+  const file = path.join(HERE, name);
+  return new Response(fs.existsSync(file) ? fs.readFileSync(file) : "", { headers: { "content-type": type, "cache-control": "no-store" } });
 }
 
 function broadcast(message) {
