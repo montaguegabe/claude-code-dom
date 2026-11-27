@@ -57,4 +57,5 @@ Every colour the app uses is routed through a custom property, so `rgb(215,119,8
 - In flow mode the terminal shows the classic (non-fullscreen) app, in-app mouse features are off, and old messages are never unmounted, so a very long session means a very large page.
 - Text wraps by browser rules, so long lines can break at slightly different places than in the terminal.
 - Border titles and IME composition are not handled.
+- The agent view is switched off by the launcher (`CLAUDE_CODE_DISABLE_AGENT_VIEW=1`): it attaches the terminal to a background session drawn by another process, so the page would go blank.
 - It depends on Claude Code internals (the host config shape, a few node field names, the prop names behind the section tags). A release that changes the anchors in `hook.js` needs them updated; one that renames props leaves sections untagged but still drawn.
