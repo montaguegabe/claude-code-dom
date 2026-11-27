@@ -87,7 +87,9 @@ html { box-sizing: border-box; padding-top: var(--bar-h); }
 }
 :root:not([data-theme="dark"]) #caret { background: #fff; }
 @keyframes blink { 50% { opacity: 0; } }
-#probe { position: absolute; visibility: hidden; white-space: pre; }
+/* The ruler a cell is measured with. Fixed, so its length adds nothing to
+   what the page can scroll to. */
+#probe { position: fixed; top: 0; left: 0; visibility: hidden; white-space: pre; }
 
 /* Flow mode (./claude-dom --flow): the app is one column with the whole
    transcript in it, so the page is a document. It scrolls natively, takes
