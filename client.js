@@ -435,7 +435,6 @@ function settle() {
     else el.scrollTop = scroll.sticky ? el.scrollHeight : scroll.top * rowHeight;
   }
   placeCaret();
-  document.getElementById("stats").textContent = `${elements.size} nodes · ${terminal.columns}×${terminal.rows}`;
 }
 
 // The caret lives inside the element the app anchors its cursor to, so it
@@ -670,11 +669,12 @@ stage.addEventListener("mousemove", (event) => {
 let fitting = localStorage.getItem("ccdom-fit") === "1" || new URLSearchParams(location.search).has("fit");
 
 let sentSize = "";
+const bar = document.getElementById("bar");
 
 function sendSize() {
   const width = fitting ? fitWidth() : 0;
   if (width === null) return; // nothing to measure right now: keep the size already sent
-  const size = fitting ? { columns: Math.floor(width / cellWidth), rows: Math.floor(available("Top", "Bottom", innerHeight) / rowHeight) } : null;
+  const size = fitting ? { columns: Math.floor(width / cellWidth), rows: Math.floor(available("Top", "Bottom", innerHeight - bar.offsetHeight) / rowHeight) } : null;
   if (JSON.stringify(size) === sentSize) return;
   sentSize = JSON.stringify(size);
   send({ kind: "resize", size });

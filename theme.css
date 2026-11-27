@@ -12,7 +12,7 @@
  *             the layout the app believes in, and clicks would land off target.
  *             This limit is gone in flow mode: see the second half of this file.
  *
- * Hooks: .box, .text, .raw, .clickable, #caret, [data-bg], [data-border="round"],
+ * Hooks: #bar (the page's own top bar; --bar-h is its height), .box, .text, .raw, .clickable, #caret, [data-bg], [data-border="round"],
  * [data-open-border], [data-scroll], [data-component="..."], [data-color="..."],
  * [data-logo] (the header picture), .pointer (the app's "❯" marker),
  * and one custom property per app colour: rgb(215,119,87) reads --c-215-119-87 first.
@@ -79,6 +79,17 @@ body {
 /* The picture in the header, as an image. */
 [data-logo] { background: var(--logo, url(/logo.svg)) center / contain no-repeat; }
 [data-logo] > * { visibility: hidden; }
+
+/* The page's own bar across the top: the page shows through it. */
+#bar {
+  --bar-fg: color-mix(in srgb, var(--fg) 62%, transparent);
+  color: var(--bar-fg); border-bottom-color: var(--line);
+  background: color-mix(in srgb, var(--bg) 86%, transparent); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+}
+#title { color: var(--fg); }
+#bar button { border-radius: 7px; transition: background-color 0.15s; }
+#bar button:hover { border-color: transparent; background: color-mix(in srgb, var(--fg) 7%, transparent); }
+#bar button[aria-pressed="true"] { background: color-mix(in srgb, var(--accent) 13%, transparent); color: var(--accent); }
 
 #caret {
   width: 2px; border-radius: 1px; mix-blend-mode: normal;
