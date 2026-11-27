@@ -487,10 +487,18 @@ function sizeStage() {
 
 // ------------------------------------------------------------- connection
 
+// The page's files may have changed while the socket was down, with nobody to
+// say so: a page that gets its connection back loads itself again.
+let dropped = false;
+
 function connect() {
   socket = new WebSocket(`${location.protocol === "https:" ? "wss" : "ws"}://${location.host}/ws`);
-  socket.onopen = () => { document.getElementById("dot").classList.add("on"); sentSize = ""; };
-  socket.onclose = () => { document.getElementById("dot").classList.remove("on"); setTimeout(connect, 1000); };
+  socket.onopen = () => {
+    if (dropped) { location.reload(); return; }
+    document.getElementById("dot").classList.add("on");
+    sentSize = "";
+  };
+  socket.onclose = () => { dropped = true; document.getElementById("dot").classList.remove("on"); setTimeout(connect, 1000); };
   socket.onmessage = (event) => {
     const message = JSON.parse(event.data);
     // A page resting at its end follows new output, like a terminal does.
