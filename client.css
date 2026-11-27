@@ -99,10 +99,20 @@ a { color: inherit; text-decoration: underline; cursor: pointer; }
   padding: 0.3em 0.8em; text-align: left; vertical-align: top; white-space: pre-wrap;
 }
 .md-table th { font-weight: 600; }
-/* The prompt stays in view while the transcript scrolls behind it. */
-:root[data-mode="flow"] [data-dock] { position: sticky; bottom: 0; z-index: 5; background: var(--bg); }
+/* The prompt stays in view while the transcript scrolls behind it. A dialog
+   in its place can be taller than the window, so it scrolls with the page. */
+:root[data-mode="flow"] [data-dock="prompt"] { position: sticky; bottom: 0; z-index: 5; background: var(--bg); }
 /* The app shapes the prompt area's text for its own width: clip, never rewrap. */
-:root[data-mode="flow"] [data-dock] .text { white-space: pre; overflow: hidden; }
+:root[data-mode="flow"] [data-dock="prompt"] .text { white-space: pre; overflow: hidden; }
+/* Columns the app aligned with spaces: each gap is sized to end at the cell
+   the app meant, see alignGaps(). A marker cell and its empty twin stay one
+   cell wide, so rows with and without the marker line up. */
+:root[data-mode="flow"] .gap { display: inline-block; white-space: pre; overflow: hidden; vertical-align: top; }
+:root[data-mode="flow"] .text:not([data-md] *) :is(.blank:only-child:not(:has(.gap)), .pointer) {
+  display: inline-block; width: calc(var(--n) * var(--cw)); white-space: pre;
+}
+/* The selected row of a list is not a text field. */
+:has(.pointer) > #caret { display: none; }
 /* A rule drawn as text is as long as the terminal is wide; on a narrower page
    it is cut off at the edge instead of wrapping into a second, shorter rule. */
 :root[data-mode="flow"] .text:is(.rule, :has(.rule)) { white-space: pre; overflow: hidden; }

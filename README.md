@@ -25,7 +25,7 @@ Claude Code is a Bun standalone executable. Its terminal renderer (a fork of Ink
 
 `hook.js` finds the renderer chunk by a structural anchor (the `getRootHostContext` key of the React reconciler host config), then writes patched copies of that chunk and of every chunk that imports it (about 340 files, 11 MB) to `~/.cache/claude-code-dom/<build>/`, with their import specifiers pointing at each other. A resolver plugin sends the CLI's dynamic imports to those copies. The cache is built once per Claude Code build, so it survives updates by rebuilding itself.
 
-The patch itself is two expressions. One passes the host config through a wrapper, which forwards every call to the original terminal host config and records it as an op: create, insert, remove, props, text, hidden. The other reports the text cursor, which the app declares to the renderer instead of keeping it in the tree. Ops go over a WebSocket to the page (`client.html`, `client.css`, `client.js`), which maps host nodes to elements: `ink-box` becomes a flexbox `div`, `ink-text` a block of text, `ink-virtual-text` a `span`, terminal borders become CSS borders, and cell counts become multiples of a measured character cell.
+The patch itself is two expressions. One passes the host config through a wrapper, which forwards every call to the original terminal host config and records it as an op: create, insert, remove, props, text, hidden. The other reports the text cursor, which the app declares to the renderer instead of keeping it in the tree. Ops go over a WebSocket to the page (`client.html`, `client.css`, `client.js`, plus `flow.js` for what only flow mode needs), which maps host nodes to elements: `ink-box` becomes a flexbox `div`, `ink-text` a block of text, `ink-virtual-text` a `span`, terminal borders become CSS borders, and cell counts become multiples of a measured character cell.
 
 Input goes the other way as the bytes a terminal would send: keys, bracketed paste, and SGR mouse reports for wheel, click and hover. They are pushed into `process.stdin`, so the app's own input parser and hit testing handle them.
 
@@ -40,8 +40,10 @@ Grid mode imitates the app's layout cell for cell, because the fullscreen app ex
 - **Spacing as custom properties.** The app's margins, padding and gaps reach the page as `--mt`, `--pl`, `--rg` and so on, applied by one base rule, so an ordinary theme rule replaces them on any element.
 - **Clicks by element.** The app ignores mouse reports outside fullscreen, so a click names the element it hit and the hook runs the renderer's own bubbling over the `onClick` handlers above it. Clicking in the prompt places the caret.
 - **Real tables.** A markdown table arrives as box-drawing text padded for a fixed number of columns. The page reads that text back into a `<table>`, keeping inline styling and alignment; anything that does not parse as a grid stays as drawn.
+- **Columns in any font.** Menus and dialogs line their columns up by padding text with spaces, which only works in a monospace font. The page cuts such text at each run of spaces and sizes the run so it ends at the cell the app meant, like a tab stop. The slash menu, `/model` and `/plugins` can then be set in a proportional font and stay aligned.
+- **Slots.** After the messages, the app's main column ends with a slot for the prompt and one for whatever dialog replaces it. They are marked `data-dock="prompt"` and `data-dock="dialog"`, which is what lets a theme draw each as a card and keep the prompt pinned.
 
-Two things still come from the app's column count: the prompt input, which the app wraps itself (so `Fit window` measures the prompt row, wherever the theme put it), and the text inside menus and tool output, which the app truncates. They stay monospace.
+What still comes from the app's column count is the prompt input, which the app wraps itself: it stays monospace at the size cells are measured in, and `Fit window` measures the prompt row, wherever the theme put it. Code, tool output and anything drawn with box characters stay monospace because their characters must line up.
 
 To tell code blocks from prose, the launcher also passes `--settings '{"maxProseWidth":9999}'`. With a prose width set, Claude Code renders code blocks as their own boxes, and one more patch in `hook.js` passes the markdown renderer's block kind on as a prop.
 
@@ -50,6 +52,8 @@ To tell code blocks from prose, the launcher also passes `--settings '{"maxProse
 `theme.css` is loaded after the built-in styles, and saving it restyles open pages immediately (the `theme.css` button in the page turns it off for comparison). The file's header comment lists the selector hooks. The rule of thumb in grid mode: the app lays itself out on a character grid and clicks are mapped back through that grid, so anything that only paints is free (colours, radius, shadows, gradients, transitions), anything that resizes every cell together is fine (font, font size, `--rh`, body padding), and resizing individual elements makes the page drift from the layout the app believes in. In flow mode that last limit is gone: the second half of `theme.css` gives each kind of section its own spacing and type.
 
 Every colour the app uses is routed through a custom property, so `rgb(215,119,87)` can be remapped with `--c-215-119-87`. Runs of box-drawing and block characters are stretched to the row height, so tables and the logo stay solid when rows get taller.
+
+The picture in the header is marked `data-logo`, and the bundled theme draws `logo.svg` in its place: replace that file, or set `--logo` to another image. The app's `❯` marker is marked `.pointer`; the bundled theme hides it in flow mode and shows the selected row of a list as a pill.
 
 ## Limits
 

@@ -410,7 +410,9 @@ const PAGE_FILES = {
   "client.html": "text/html; charset=utf-8",
   "client.css": "text/css; charset=utf-8",
   "client.js": "text/javascript; charset=utf-8",
+  "flow.js": "text/javascript; charset=utf-8",
   "theme.css": "text/css; charset=utf-8",
+  "logo.svg": "image/svg+xml",
 };
 
 // Read on every request, so edits show up on reload without restarting claude.

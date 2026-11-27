@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 96" role="img" aria-label="Claude Code">
+  <!-- The header picture. Replace this file, or set the logo property in theme.css to another image. -->
+  <g fill="#c2553a">
+    <rect x="22" y="10" width="76" height="58" rx="14"/>
+    <rect x="6" y="34" width="24" height="16" rx="8"/>
+    <rect x="90" y="34" width="24" height="16" rx="8"/>
+    <rect x="30" y="62" width="10" height="26" rx="5"/>
+    <rect x="46" y="62" width="10" height="26" rx="5"/>
+    <rect x="64" y="62" width="10" height="26" rx="5"/>
+    <rect x="80" y="62" width="10" height="26" rx="5"/>
+  </g>
+  <rect x="40" y="26" width="9" height="16" rx="4.5" fill="#26241f"/>
+  <rect x="71" y="26" width="9" height="16" rx="4.5" fill="#26241f"/>
+</svg>

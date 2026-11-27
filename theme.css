@@ -14,11 +14,14 @@
  *
  * Hooks: .box, .text, .raw, .clickable, #caret, [data-bg], [data-border="round"],
  * [data-open-border], [data-scroll], [data-component="..."], [data-color="..."],
+ * [data-logo] (the header picture), .pointer (the app's "❯" marker),
  * and one custom property per app colour: rgb(215,119,87) reads --c-215-119-87 first.
  */
 
 :root {
   --rh: 22px;
+  --mono: ui-monospace, "SF Mono", Menlo, monospace;
+  --mono-size: 13.5px; /* the size cells are measured at: the prompt input must keep it */
   --radius: 10px;
   --accent: #c2553a;
   --bg: #faf8f3;
@@ -32,11 +35,14 @@
   --fg: #ece9e1;
   --line: #45423b;
   --c-55-55-55: #2b2925;
+  /* The light app theme's own colours, for when only the page is switched to dark. */
+  --c-240-240-240: #2b2925;
+  --c-0-0-0: var(--fg);
 }
 
 body {
-  font-family: ui-monospace, "SF Mono", Menlo, monospace;
-  font-size: 13.5px;
+  font-family: var(--mono);
+  font-size: var(--mono-size);
   padding: 18px 26px;
   background: radial-gradient(1200px 500px at 85% -10%, color-mix(in srgb, var(--accent) 9%, transparent), transparent) fixed no-repeat, var(--bg);
 }
@@ -66,6 +72,13 @@ body {
 
 .clickable { cursor: pointer; border-radius: 6px; transition: background-color 0.15s; }
 .clickable:hover { background-color: color-mix(in srgb, var(--accent) 12%, transparent); }
+/* The input is a place to type, not a button. */
+.clickable:has([data-kind="prompt-input"]) { cursor: text; background: none; }
+
+
+/* The picture in the header, as an image. */
+[data-logo] { background: var(--logo, url(/logo.svg)) center / contain no-repeat; }
+[data-logo] > * { visibility: hidden; }
 
 #caret {
   width: 2px; border-radius: 1px; mix-blend-mode: normal;
@@ -89,26 +102,46 @@ a { text-decoration-color: color-mix(in srgb, currentColor 40%, transparent); te
  *   [data-kind="system"][data-subkind="turn_duration"]
  *   [data-md="prose"], "code", "list_item", "table", "blockquote"   blocks in a message
  *   .md-table                                   a markdown table, as a real <table>
- *   [data-dock]                                 the prompt area
- *   [data-kind="prompt-input"]                  the input in it (keep it monospace)
+ *   [data-dock="prompt"]                        the prompt area: input, status line, slash menu
+ *   [data-dock="dialog"]                        a dialog open in its place (/model, /plugins, a permission question)
+ *   [data-kind="prompt-input"]                  the input (keep it monospace at --mono-size)
+ *   [data-logo]                                 the picture in the header
+ *   .pointer                                    the app's "❯" marker; .rule a line drawn as text
  *
  * The app's own spacing is held in custom properties: --mt --mr --mb --ml for
  * margin, --pt --pr --pb --pl for padding, --rg --cg for gaps. Setting margin or
- * padding on an element replaces it; setting one of the properties adjusts one side.
+ * padding (or one side, like padding-top) on an element replaces the app's value.
  */
 
 :root[data-mode="flow"] {
   --page-width: 860px;
-  --prose: 15px/1.65 -apple-system, "Segoe UI", Inter, sans-serif;
+  --ui: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, sans-serif;
+  --prose: 15px/1.65 var(--ui);
   --tint: color-mix(in srgb, var(--fg) 4%, transparent);
+  --muted: color-mix(in srgb, var(--fg) 58%, transparent);
+  --c-87-105-247: var(--accent);   /* the app's highlight blue: selected rows, dialog titles */
+  --c-102-102-102: var(--muted);   /* its grey for secondary text */
+  --c-0-0-255: var(--fg);          /* dialog titles */
 }
 :root[data-mode="flow"] body { padding: 26px 28px 0; }
 
-/* What you typed: a bubble with air around the text. */
-[data-mode="flow"] [data-kind="user"][data-part="text"] { margin-top: 30px; }
-[data-mode="flow"] [data-kind="user"][data-part="text"] [data-bg] {
+/* Type: a UI font everywhere, monospace only where characters must line up. */
+[data-mode="flow"] #stage { font-family: var(--ui); font-size: 14px; }
+[data-mode="flow"] :is([data-kind="prompt-input"], [data-md="code"], .raw, [data-part="tool_use"], [data-part="tool_result"], .text:has(.draw, .pre)) {
+  font-family: var(--mono); font-size: var(--mono-size);
+}
+
+/* The header: a picture and quiet details. */
+[data-mode="flow"] [data-logo] { width: 64px !important; height: 52px; }
+[data-mode="flow"] :has(> [data-logo]) { font-size: 13px; line-height: 1.5; column-gap: 16px; }
+
+/* What you typed (messages and slash commands): a bubble with air around the
+   text. The marker in front of it goes. */
+[data-mode="flow"] [data-scope="Global"] > .box:has([data-bg] .pointer) { margin-top: 30px; }
+[data-mode="flow"] [data-scope="Global"] > .box [data-bg]:has(.pointer) {
   margin: 0; padding: 12px 18px; border-radius: 18px; font: var(--prose);
 }
+[data-mode="flow"] [data-scope="Global"] > .box [data-bg] :is(.box:has(> .text > .pointer), :has(> .pointer), :has(> .pointer) + .leaf) { display: none; }
 
 /* Claude's reply: proportional type, each kind of block with its own spacing. */
 [data-mode="flow"] [data-kind="assistant"][data-part="text"] { margin-top: 10px; }
@@ -116,7 +149,7 @@ a { text-decoration-color: color-mix(in srgb, currentColor 40%, transparent); te
 [data-mode="flow"] [data-md="list_item"] { padding-left: 6px; }
 [data-mode="flow"] [data-md="list_item"] + [data-md="list_item"] { margin-top: 5px; }
 [data-mode="flow"] [data-color="ansi256(105)"] {
-  font: 0.88em ui-monospace, "SF Mono", Menlo, monospace; padding: 1px 5px; border-radius: 5px; background: var(--tint);
+  font: 0.88em var(--mono); padding: 1px 5px; border-radius: 5px; background: var(--tint);
 }
 
 [data-mode="flow"] [data-md="code"] {
@@ -127,7 +160,7 @@ a { text-decoration-color: color-mix(in srgb, currentColor 40%, transparent); te
 [data-mode="flow"] [data-md="table"] { margin: 18px 0 10px; }
 [data-mode="flow"] .md-table {
   border-collapse: separate; border-spacing: 0; overflow: hidden;
-  border: 1px solid var(--line); border-radius: 12px; font: 14px/1.5 -apple-system, "Segoe UI", Inter, sans-serif;
+  border: 1px solid var(--line); border-radius: 12px; font: 14px/1.5 var(--ui);
 }
 [data-mode="flow"] .md-table :is(th, td) { border: 0; border-top: 1px solid var(--line); padding: 9px 16px; }
 [data-mode="flow"] .md-table th { border-top: 0; background: var(--tint); }
@@ -143,12 +176,48 @@ a { text-decoration-color: color-mix(in srgb, currentColor 40%, transparent); te
 [data-mode="flow"] [data-part="tool_result"] > .box { border-radius: 10px; opacity: 0.85; }
 [data-mode="flow"] [data-part="tool_use"] [data-component="ToolUse"] > .box { margin-top: 0; }
 
-[data-mode="flow"] [data-kind="system"] { font-size: 12px; }
+[data-mode="flow"] [data-kind="system"]:not([data-subkind="local_command"]) { font-size: 12px; color: var(--muted); }
+
+/* The app's "❯" marker is not drawn. It keeps its cell, so rows still line up,
+   and what it pointed at shows by other means: a bubble, or a pill on the
+   selected row of a list (slash menu, /model, /plugins). */
+[data-mode="flow"] .pointer { color: transparent; }
+[data-mode="flow"] [data-dock] .clickable:has(.pointer) {
+  --pick: color-mix(in srgb, var(--accent) 10%, var(--bg));
+  background: var(--pick); box-shadow: 0 0 0 4px var(--pick); border-radius: 6px;
+}
+/* The current tab of a dialog. */
+[data-mode="flow"] [data-dock="dialog"] span[style*="background-color"] { border-radius: 6px; }
 
 /* The prompt: a card that stays at the bottom of the window. */
 [data-mode="flow"] [data-dock] { margin-top: 22px; padding-bottom: 16px; }
 [data-mode="flow"] [data-dock] > .box {
-  padding: 2px 16px 10px; border-radius: 18px; background: var(--bg);
+  padding: 12px 18px 10px; border-radius: 18px; background: var(--bg);
   border: 1px solid var(--line); box-shadow: 0 10px 30px -14px color-mix(in srgb, var(--fg) 45%, transparent);
+  transition: border-color 0.15s;
 }
+[data-mode="flow"] [data-dock="prompt"] > .box { cursor: text; }
+[data-mode="flow"] [data-dock="prompt"] > .box:hover { border-color: color-mix(in srgb, var(--accent) 45%, var(--line)); }
 [data-mode="flow"] [data-dock] > .box > .box { margin-top: 0; }
+/* The card is the frame, so the rules above and below the input go, and so does the marker. */
+[data-mode="flow"] [data-dock="prompt"] .box:has(> [data-open-border="horizontal"]:only-child),
+[data-mode="flow"] [data-dock="prompt"] [data-open-border="horizontal"]:empty { display: none; }
+[data-mode="flow"] [data-dock="prompt"] .box:has(> .text > .pointer):has(+ .box > [data-kind="prompt-input"]) { display: none; }
+/* A named session draws its rules as text, with the name in the top one: keep the name as a small label. */
+[data-mode="flow"] [data-dock="prompt"] .text:has(.rule):not(:has(.leaf:not(.bare))),
+[data-mode="flow"] [data-dock="prompt"] :is(.rule .draw, .bare) { display: none; }
+[data-mode="flow"] [data-dock="prompt"] .text:has(.rule) { text-align: right; font-size: 11.5px; line-height: 1.2; color: var(--muted); }
+[data-mode="flow"] [data-dock="prompt"] .box:has(> .box > [data-kind="prompt-input"]) { min-height: 30px; align-items: center; }
+/* An empty input says what it is for. */
+[data-mode="flow"] [data-kind="prompt-input"]:not(:has(.leaf:not(.blank)))::before {
+  content: "Message Claude Code"; position: absolute; left: 2px; white-space: nowrap; font-family: var(--ui); font-size: 14px; color: var(--muted); opacity: 0.7; pointer-events: none;
+}
+/* Under the input: the status line, or the slash menu. */
+[data-mode="flow"] [data-dock="prompt"] .box:has(> .box > [data-kind="prompt-input"]) ~ .box {
+  padding-left: 0; padding-right: 0; margin-top: 4px; font-size: 12.5px;
+}
+
+/* A dialog: the same card, a little roomier, without the rule the app draws on top. */
+[data-mode="flow"] [data-dock="dialog"] > .box { padding: 18px 22px 16px; }
+[data-mode="flow"] [data-dock="dialog"] .box:has(> .text:first-child:is(.rule, :has(> .rule))) { padding-top: 0; }
+[data-mode="flow"] [data-dock="dialog"] .text.rule:first-child, [data-mode="flow"] [data-dock="dialog"] .text:has(> .rule):first-child { display: none; }

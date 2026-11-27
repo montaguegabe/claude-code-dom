@@ -196,7 +196,7 @@ const ESCAPE = /\x1b\[([0-9;:]*)m|\x1b\]8;[^;]*;([^\x07\x1b]*)(?:\x07|\x1b\\)|\x
 // height, which keeps table lines and the logo solid at any --rh.
 const DRAWING = /[\u2500-\u259F]+/g;
 
-function appendText(parent, text) {
+function appendDrawing(parent, text) {
   let last = 0;
   for (const match of text.matchAll(DRAWING)) {
     parent.append(text.slice(last, match.index));
@@ -209,19 +209,56 @@ function appendText(parent, text) {
   parent.append(text.slice(last));
 }
 
+// The app lines columns up by padding text with spaces, which only works in a
+// monospace font. Text with such a gap is cut into segments that each know
+// how many cells they span (--n). alignGaps() then sizes every gap so that it
+// ends at the cell the app meant, like a tab stop, whatever font the words
+// before it are set in.
+const GAP = / {2,}/;
+const WIDE = /[\u1100-\u115F\u2E80-\uA4CF\uAC00-\uD7A3\uF900-\uFAFF\uFE30-\uFE4F\uFF00-\uFF60\uFFE0-\uFFE6\u{1F300}-\u{1FAFF}]/u;
+const ZERO_WIDTH = /\p{Mn}|\p{Me}|\p{Cf}/u;
+
+function cells(text) {
+  let count = 0;
+  for (const char of text) if (!ZERO_WIDTH.test(char)) count += WIDE.test(char) ? 2 : 1;
+  return count;
+}
+
+function appendText(parent, text) {
+  if (text.length > 400 || text.includes("\n") || !GAP.test(text)) { appendDrawing(parent, text); return; }
+  for (const piece of text.split(/( {2,})/)) {
+    if (piece === "") continue;
+    const segment = document.createElement("span");
+    segment.className = piece.trim() === "" ? "seg gap" : "seg";
+    segment.style.setProperty("--n", cells(piece));
+    appendDrawing(segment, piece);
+    parent.append(segment);
+  }
+}
+
 // A long run of one horizontal line character is a rule drawn as text.
 const RULE = /([\u2500\u2501\u2550\u2504\u254C])\1{11,}/;
+
+// Marks for theme selectors: the app's "❯" marker (prompt, your messages, the
+// selected row of a list) and text made only of block characters (pictures).
+const ART = /^[\s\u2580-\u259F]*[\u2580-\u259F][\s\u2580-\u259F]*$/;
 
 function renderText(el, text) {
   el.textContent = "";
   el.classList.toggle("rule", RULE.test(text));
+  el.classList.toggle("bare", /^[\u2500\u2501\u2550\u2504\u254C]+$/.test(text)); // a rule and nothing else
+  el.classList.toggle("pointer", text.trim() === "\u276F");
+  el.classList.toggle("art", ART.test(text));
+  el.classList.toggle("pre", text.includes("\n") && GAP.test(text)); // lines the app aligned as a block
+  el.classList.toggle("blank", text !== "" && text.trim() === "");
+  if (text.length <= 400) el.style.setProperty("--n", cells(text)); else el.style.removeProperty("--n");
   if (!text.includes("\x1b")) { appendText(el, text); return; }
   let state = {}, href = "", last = 0;
   const emit = (chunk) => {
     if (!chunk) return;
     const span = document.createElement(href ? "a" : "span");
     if (href) { span.href = href; span.target = "_blank"; span.rel = "noreferrer"; }
-    appendText(span, chunk);
+    appendDrawing(span, chunk);
     applyTextStyles(span, state, false);
     el.append(span);
   };
@@ -274,6 +311,7 @@ function createElement(id, type, props, text, tags) {
   let el;
   if (type === "#text") {
     el = document.createElement("span");
+    el.className = "leaf";
     renderText(el, text ?? "");
   } else if (type === "ink-root") {
     el = document.createElement("div");
@@ -344,22 +382,26 @@ function applyOp(op) {
       const parent = elements.get(op.parent), child = elements.get(op.child);
       if (parent && child) parent.insertBefore(child, (op.before && elements.get(op.before)) || null);
       touch(child);
+      touchGaps(child);
       break;
     }
     case "remove": {
       const el = elements.get(op.child);
       touch(el?.parentElement);
+      touchGaps(el?.parentElement);
       if (el) { el.remove(); forget(el); }
       break;
     }
     case "props":
       applyProps(op.id, op.props);
       touch(elements.get(op.id));
+      touchGaps(elements.get(op.id));
       break;
     case "text": {
       const el = elements.get(op.id);
       if (el) renderText(el, op.text);
       touch(el);
+      touchGaps(el);
       break;
     }
     case "hidden":
@@ -374,134 +416,43 @@ function applyOp(op) {
   }
 }
 
-// ------------------------------------------------ tables, rebuilt as tables
-
-// The app draws a markdown table as text: box characters and cells padded with
-// spaces for a fixed number of columns. In flow mode that text is read back
-// into a real <table>, which then sizes itself and can be styled like one.
-// Anything that does not parse as a grid stays as the app drew it.
-const TABLE = '[data-md="table"]';
-const staleTables = new Set();
-
-function touch(el) {
-  if (mode !== "flow" || !el) return;
-  const inside = el.closest(TABLE);
-  if (inside) staleTables.add(inside);
-  for (const table of el.querySelectorAll(TABLE)) staleTables.add(table);
-}
-
-// The text as lines of { text, style, href } pieces, keeping inline styling.
-function styledLines(source) {
-  const lines = [[]];
-  const walker = document.createTreeWalker(source, NodeFilter.SHOW_TEXT);
-  for (let leaf = walker.nextNode(); leaf; leaf = walker.nextNode()) {
-    let style = "", href = "", color = "";
-    for (let at = leaf.parentElement; at !== source; at = at.parentElement) {
-      style = at.style.cssText + style;
-      href ||= at.getAttribute("href") || "";
-      color ||= at.dataset.color || "";
-    }
-    leaf.data.split("\n").forEach((text, index) => {
-      if (index > 0) lines.push([]);
-      if (text) lines.at(-1).push({ text, style, href, color });
-    });
-  }
-  return lines;
-}
-
-function readGrid(source) {
-  const rows = [];
-  let row = null;
-  for (const line of styledLines(source)) {
-    const plain = line.map((piece) => piece.text).join("").trim();
-    if (plain === "") continue;
-    if (/^[\u250c\u251c\u2514][\u2500\u252c\u253c\u2534]+[\u2510\u2524\u2518]$/.test(plain)) { row = null; continue; }
-    if (!plain.startsWith("\u2502") || !plain.endsWith("\u2502")) return null;
-    const cells = [[]];
-    for (const piece of line) {
-      piece.text.split("\u2502").forEach((text, index) => {
-        if (index > 0) cells.push([]);
-        if (text) cells.at(-1).push({ ...piece, text });
-      });
-    }
-    const inner = cells.slice(1, -1);
-    if (!row) rows.push((row = inner.map(() => ({ pieces: [], align: "" }))));
-    if (inner.length !== row.length) return null;
-    inner.forEach((pieces, index) => {
-      if (pieces.every((piece) => piece.text.trim() === "")) return;
-      const cell = row[index];
-      // The padding the app put around the first line says how the column is aligned.
-      const lead = pieces[0].text.match(/^ */)[0].length, trail = pieces.at(-1).text.match(/ *$/)[0].length;
-      if (cell.pieces.length === 0 && lead > 1) cell.align = trail > 1 ? "center" : "right";
-      pieces[0] = { ...pieces[0], text: pieces[0].text.trimStart() };
-      pieces[pieces.length - 1] = { ...pieces.at(-1), text: pieces.at(-1).text.trimEnd() };
-      // A cell the app wrapped over several lines becomes one paragraph again.
-      if (cell.pieces.length > 0) cell.pieces.push({ text: " ", style: "" });
-      cell.pieces.push(...pieces);
-    });
-  }
-  return rows.length > 1 ? rows : null;
-}
-
-function rebuildTable(box) {
-  const source = box.querySelector(":scope > .text");
-  const grid = source && readGrid(source);
-  box.querySelector(":scope > .md-table")?.remove();
-  source?.classList.toggle("replaced", !!grid);
-  if (!grid) return;
-  const table = document.createElement("table");
-  table.className = "md-table";
-  grid.forEach((cells, rowIndex) => {
-    const tr = table.insertRow();
-    for (const { pieces, align } of cells) {
-      const cell = tr.appendChild(document.createElement(rowIndex === 0 ? "th" : "td"));
-      if (rowIndex > 0) cell.style.textAlign = align; // the app centres every header
-      for (const piece of pieces) {
-        const span = cell.appendChild(document.createElement(piece.href ? "a" : "span"));
-        if (piece.href) { span.href = piece.href; span.target = "_blank"; span.rel = "noreferrer"; }
-        if (piece.color) span.dataset.color = piece.color;
-        span.style.cssText = piece.style;
-        span.textContent = piece.text;
-      }
-    }
-  });
-  box.append(table);
-}
-
 // Scroll boxes and the text cursor depend on layout, so both are re-applied
 // after every batch of ops.
 const scrolls = new Map(); // node id -> { top (rows), sticky }
 let cursor = null; // { id, x, y } in cells relative to the node
 
+const caret = document.getElementById("caret");
+
 function settle() {
   for (const table of staleTables) if (table.isConnected) rebuildTable(table);
   staleTables.clear();
   markDock();
+  markLogo();
+  alignGaps();
   for (const [id, scroll] of scrolls) {
     const el = elements.get(id);
     if (!el) scrolls.delete(id);
     else el.scrollTop = scroll.sticky ? el.scrollHeight : scroll.top * rowHeight;
   }
-  const caret = document.getElementById("caret");
-  const anchor = cursor && elements.get(cursor.id);
-  caret.hidden = !anchor;
-  if (anchor) {
-    const rect = anchor.getBoundingClientRect(), origin = stage.getBoundingClientRect();
-    caret.style.left = rect.left - origin.left + cursor.x * cellWidth + "px";
-    caret.style.top = rect.top - origin.top + cursor.y * rowHeight + "px";
-  }
+  placeCaret();
   document.getElementById("stats").textContent = `${elements.size} nodes · ${terminal.columns}×${terminal.rows}`;
 }
 
-// The dock is the part of the main column that holds the prompt: its rules,
-// the input, the status line and whatever menu or dialog opens there.
-function markDock() {
-  const input = stage.querySelector('[data-kind="prompt-input"]');
-  let dock = input;
-  while (dock && dock.parentElement?.dataset.scope !== "Global") dock = dock.parentElement;
-  for (const old of stage.querySelectorAll("[data-dock]")) if (old !== dock) old.removeAttribute("data-dock");
-  dock?.setAttribute("data-dock", "");
-  return dock;
+// The caret lives inside the element the app anchors its cursor to, so it
+// moves, scrolls and stacks with the input. Like a native caret it stays solid
+// while it is moving and starts blinking once it rests.
+function placeCaret() {
+  const anchor = cursor && elements.get(cursor.id);
+  caret.hidden = !anchor;
+  if (!anchor) return;
+  const left = `${cursor.x * cellWidth}px`, top = `${cursor.y * rowHeight}px`;
+  if (caret.parentElement === anchor && caret.style.left === left && caret.style.top === top) return;
+  anchor.append(caret);
+  caret.style.left = left;
+  caret.style.top = top;
+  caret.style.animation = "none";
+  void caret.offsetWidth; // restart the blink from its visible half
+  caret.style.animation = "";
 }
 
 function applySnapshot(snapshot) {
@@ -525,6 +476,7 @@ function applySnapshot(snapshot) {
   }
   for (const node of snapshot.nodes) if (node.scroll) scrolls.set(node.id, node.scroll);
   touch(stage);
+  touchGaps(stage);
   sizeStage();
 }
 
@@ -538,7 +490,7 @@ function sizeStage() {
 
 function connect() {
   socket = new WebSocket(`${location.protocol === "https:" ? "wss" : "ws"}://${location.host}/ws`);
-  socket.onopen = () => { document.getElementById("dot").classList.add("on"); sentSize = ""; if (fitting) sendSize(); };
+  socket.onopen = () => { document.getElementById("dot").classList.add("on"); sentSize = ""; };
   socket.onclose = () => { document.getElementById("dot").classList.remove("on"); setTimeout(connect, 1000); };
   socket.onmessage = (event) => {
     const message = JSON.parse(event.data);
@@ -550,9 +502,9 @@ function connect() {
     else if (message.kind === "ops") for (const op of message.ops) applyOp(op);
     else if (message.kind === "changed") { changed(message.name); return; }
     settle();
-    if (mode !== "flow") return;
-    if (fitting) sendSize(); // the dock may have appeared or changed width
-    if (atEnd) page.scrollTop = page.scrollHeight;
+    // In flow mode the dock may have appeared or changed width with any message.
+    if (fitting && (mode === "flow" || message.kind === "snapshot")) sendSize();
+    if (mode === "flow" && atEnd) page.scrollTop = page.scrollHeight;
   };
 }
 
@@ -561,7 +513,7 @@ function connect() {
 function changed(name) {
   if (name !== "theme.css") { location.reload(); return; }
   const link = document.getElementById("user-theme");
-  link.onload = () => { measureCell(); settle(); if (fitting) sendSize(); };
+  link.onload = () => { measureCell(); touchGaps(stage); settle(); if (fitting) sendSize(); };
   link.href = `/theme.css?${Date.now()}`;
 }
 
@@ -670,7 +622,9 @@ let fitting = localStorage.getItem("ccdom-fit") === "1" || new URLSearchParams(l
 let sentSize = "";
 
 function sendSize() {
-  const size = fitting ? { columns: Math.floor(fitWidth() / cellWidth), rows: Math.floor(available("Top", "Bottom", innerHeight) / rowHeight) } : null;
+  const width = fitting ? fitWidth() : 0;
+  if (width === null) return; // nothing to measure right now: keep the size already sent
+  const size = fitting ? { columns: Math.floor(width / cellWidth), rows: Math.floor(available("Top", "Bottom", innerHeight) / rowHeight) } : null;
   if (JSON.stringify(size) === sentSize) return;
   sentSize = JSON.stringify(size);
   send({ kind: "resize", size });
@@ -680,9 +634,16 @@ function sendSize() {
 // holding the prompt input, wherever a theme has put it: the prompt is where
 // the app wraps text itself, so it needs exactly the columns it believes in.
 function fitWidth() {
-  let row = mode === "flow" ? stage.querySelector('[data-kind="prompt-input"]') : null;
+  if (mode !== "flow") return available("Left", "Right", document.documentElement.clientWidth);
+  let row = stage.querySelector('[data-kind="prompt-input"]');
   while (row && row.parentElement.dataset.direction !== "column") row = row.parentElement;
-  return row ? row.clientWidth : available("Left", "Right", document.documentElement.clientWidth);
+  if (row) return row.clientWidth;
+  // A dialog is open in the prompt's place. Keep the size already sent; a page
+  // that has sent none yet measures the dialog's own frame.
+  const card = stage.querySelector('[data-dock="dialog"] > .box');
+  if (sentSize !== "" || !card) return null;
+  const style = getComputedStyle(card);
+  return card.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
 }
 
 // Window space minus body padding, so a theme can put margins around the app.
@@ -713,6 +674,7 @@ document.getElementById("styled").addEventListener("click", (event) => {
   link.disabled = !link.disabled;
   event.currentTarget.setAttribute("aria-pressed", String(!link.disabled));
   measureCell();
+  touchGaps(stage);
   settle();
   if (fitting) sendSize();
 });
