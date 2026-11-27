@@ -548,18 +548,68 @@ function bytesFor(event) {
   return event.altKey ? "\x1b" + key : key;
 }
 
+// Select all applies to the field being typed in: the prompt, or a search box
+// in a dialog. The app has no selection of its own, so the browser's is used,
+// and typing over it, erasing it or cutting it empties the field first.
+
+function activeField() {
+  if (caret.hidden || caret.getClientRects().length === 0) return null; // no caret, or it sits on a list row
+  return caret.closest('[data-kind="prompt-input"]') ?? caret.parentElement;
+}
+
+function fieldSelected() {
+  const field = activeField(), selection = getSelection();
+  if (!field || selection.isCollapsed || !field.contains(selection.anchorNode) || !field.contains(selection.focusNode)) return false;
+  const squeeze = (text) => text.replace(/\s+/g, "");
+  return squeeze(field.textContent) !== "" && squeeze(selection.toString()) === squeeze(field.textContent);
+}
+
+// Ctrl+U erases back to the start of the line and Ctrl+K on to its end; at an
+// edge each one joins the neighbouring line instead. Enough of both empties
+// the field wherever the cursor is.
+function clearField() {
+  const field = activeField();
+  const lines = Math.max(field.textContent.split("\n").length, Math.round(field.getBoundingClientRect().height / rowHeight));
+  sendInput("\x15".repeat(lines * 2) + "\x0b".repeat(lines * 2));
+  getSelection().removeAllRanges();
+}
+
 document.addEventListener("keydown", (event) => {
   if (event.target instanceof HTMLButtonElement) return;
+  if (event.metaKey && event.key === "a") {
+    const field = activeField();
+    if (!field) return; // nothing is being typed into: the browser selects the page
+    event.preventDefault();
+    getSelection().selectAllChildren(field);
+    return;
+  }
   const data = bytesFor(event);
   if (data === null) return;
   event.preventDefault();
+  if (fieldSelected()) {
+    const typed = data.length === 1 && data >= " " && data !== "\x7f";
+    if (typed || event.key === "Backspace" || event.key === "Delete") {
+      clearField();
+      if (typed) sendInput(data);
+      return;
+    }
+    getSelection().removeAllRanges();
+  }
   sendInput(data);
 });
 
 document.addEventListener("paste", (event) => {
   const text = event.clipboardData.getData("text");
+  if (text && fieldSelected()) clearField();
   if (text) sendInput(`\x1b[200~${text}\x1b[201~`);
   event.preventDefault();
+});
+
+document.addEventListener("cut", (event) => {
+  if (!fieldSelected()) return;
+  event.clipboardData.setData("text/plain", getSelection().toString());
+  event.preventDefault();
+  clearField();
 });
 
 // Grid mode: mouse -> SGR mouse reports at the cell under it. Flow mode: the

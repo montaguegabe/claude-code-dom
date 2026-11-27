@@ -16,6 +16,11 @@ body {
   font-variant-ligatures: none; -webkit-font-smoothing: antialiased;
 }
 #stage { position: relative; cursor: default; }
+/* Text can be selected, so it gets the I-beam. Things that act on a click
+   keep the pointer, and the prompt is a place to type. */
+.text, .raw, .md-table { cursor: text; }
+.clickable, .clickable :is(.text, .raw), a, a * { cursor: pointer; }
+.clickable:has([data-kind="prompt-input"]), .clickable:has([data-kind="prompt-input"]) .text { cursor: text; }
 .root { display: flex; flex-direction: column; position: relative; }
 
 /* The app's spacing arrives in these properties rather than as inline
