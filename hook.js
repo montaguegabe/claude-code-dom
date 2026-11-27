@@ -350,12 +350,21 @@ function flush() {
 // 3. Local server: page, WebSocket, input, size and scroll sync
 // ---------------------------------------------------------------------------
 
+const LOCAL_HOSTS = new Set([`127.0.0.1:${port}`, `localhost:${port}`]);
+
 function startServer() {
   const server = Bun.serve({
     hostname: "127.0.0.1",
     port,
     fetch(request, srv) {
       const url = new URL(request.url);
+      // The socket is a keyboard into the session, so only this page may use
+      // it: another site open in the same browser sends its own Origin, and a
+      // rebound DNS name sends its own Host.
+      const origin = request.headers.get("origin");
+      if (!LOCAL_HOSTS.has(request.headers.get("host")) || (origin !== null && !LOCAL_HOSTS.has(new URL(origin).host))) {
+        return new Response("forbidden", { status: 403 });
+      }
       if (url.pathname === "/ws") {
         return srv.upgrade(request) ? undefined : new Response("expected websocket", { status: 400 });
       }
