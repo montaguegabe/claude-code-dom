@@ -38,7 +38,7 @@ body {
   font-family: ui-monospace, "SF Mono", Menlo, monospace;
   font-size: 13.5px;
   padding: 18px 26px;
-  background: radial-gradient(1200px 500px at 85% -10%, color-mix(in srgb, var(--accent) 9%, transparent), transparent), var(--bg);
+  background: radial-gradient(1200px 500px at 85% -10%, color-mix(in srgb, var(--accent) 9%, transparent), transparent) fixed no-repeat, var(--bg);
 }
 
 /* Anything with a background becomes a soft pill instead of a hard bar. */

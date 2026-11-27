@@ -103,3 +103,6 @@ a { color: inherit; text-decoration: underline; cursor: pointer; }
 :root[data-mode="flow"] [data-dock] { position: sticky; bottom: 0; z-index: 5; background: var(--bg); }
 /* The app shapes the prompt area's text for its own width: clip, never rewrap. */
 :root[data-mode="flow"] [data-dock] .text { white-space: pre; overflow: hidden; }
+/* A rule drawn as text is as long as the terminal is wide; on a narrower page
+   it is cut off at the edge instead of wrapping into a second, shorter rule. */
+:root[data-mode="flow"] .text:is(.rule, :has(.rule)) { white-space: pre; overflow: hidden; }

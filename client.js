@@ -30,6 +30,10 @@ function measureCell() {
 }
 
 const cols = (n) => (typeof n === "number" ? `calc(${n} * var(--cw))` : n);
+// A box N cells wide must hold N glyphs. Browsers snap box widths down to
+// 1/64 or 1/60 px but not glyph advances, so an exact width can come out a
+// hair narrower than its text and wrap it; a box width gets that hair back.
+const span = (n) => (typeof n === "number" ? `calc(${n} * var(--cw) + 0.04px)` : n);
 const rows = (n) => (typeof n === "number" ? `calc(${n} * var(--rh))` : n);
 
 // ----------------------------------------------------------------- colors
@@ -97,7 +101,7 @@ function applyBox(el, style) {
     if (value === undefined) continue;
     // In flow mode "about as wide as the terminal" means "as wide as its container".
     if (flow && typeof value === "number" && value >= terminal.columns - 16) css[key] = key === "minWidth" ? "0" : "100%";
-    else css[key] = flow && key === "maxWidth" ? `min(100%, ${cols(value)})` : cols(value);
+    else css[key] = flow && key === "maxWidth" ? `min(100%, ${span(value)})` : span(value);
   }
   for (const key of ["height", "minHeight", "maxHeight"]) {
     if (style[key] === undefined || (flow && key === "maxHeight" && style[key] >= terminal.rows)) continue;
@@ -205,8 +209,12 @@ function appendText(parent, text) {
   parent.append(text.slice(last));
 }
 
+// A long run of one horizontal line character is a rule drawn as text.
+const RULE = /([\u2500\u2501\u2550\u2504\u254C])\1{11,}/;
+
 function renderText(el, text) {
   el.textContent = "";
+  el.classList.toggle("rule", RULE.test(text));
   if (!text.includes("\x1b")) { appendText(el, text); return; }
   let state = {}, href = "", last = 0;
   const emit = (chunk) => {
