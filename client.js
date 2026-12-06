@@ -82,6 +82,10 @@ const BORDER_LOOK = {
   dashed: { radius: "0", width: "1px", line: "dashed" },
 };
 
+// A box's layout props sit in `style` up to Claude Code 2.1.326 and directly on
+// the box in later builds, which also leave the renderer's defaults unsaid.
+const boxStyle = (props) => props.style || props;
+
 function applyBox(el, style) {
   const css = el.style;
   css.cssText = "";
@@ -89,7 +93,7 @@ function applyBox(el, style) {
   css.flexDirection = style.flexDirection || "row";
   if (style.flexWrap) css.flexWrap = style.flexWrap;
   css.flexGrow = style.flexGrow ?? 0;
-  css.flexShrink = style.flexShrink ?? 0;
+  css.flexShrink = style.flexShrink ?? 1;
   if (style.flexBasis !== undefined) css.flexBasis = cols(style.flexBasis);
   if (style.alignItems) css.alignItems = style.alignItems;
   if (style.alignSelf) css.alignSelf = style.alignSelf;
@@ -346,7 +350,7 @@ function applyProps(id, props) {
   const el = elements.get(id), type = nodeTypes.get(id);
   if (!el) return;
   nodeProps.set(id, props);
-  if (type === "ink-box") applyBox(el, props.style || {});
+  if (type === "ink-box") applyBox(el, boxStyle(props));
   else if (type === "ink-text") applyTextStyles(el, props.textStyles, true, props.style || {});
   else if (type === "ink-raw-ansi") {
     renderText(el, String(props.rawText ?? ""));
@@ -356,9 +360,28 @@ function applyProps(id, props) {
     applyTextStyles(el, props.textStyles, false);
     if (type === "ink-link" && typeof (props.href ?? props.url) === "string") el.href = props.href ?? props.url;
   }
+  if (type !== "ink-box") applyRuns(el, props.runs);
   el.classList.toggle("clickable", props.onClick !== undefined);
   if (typeof props.renderComponent === "string") el.dataset.component = props.renderComponent;
   if (typeof props.keybindingScope === "string") el.dataset.scope = props.keybindingScope;
+}
+
+// Newer builds hand styled text over as a `runs` prop ([{ text, textStyles }])
+// instead of child nodes. Each run is drawn as the pair of elements those child
+// nodes used to make: a styled span holding a text leaf.
+function applyRuns(el, runs) {
+  for (const old of el.querySelectorAll(":scope > .run")) old.remove();
+  if (!Array.isArray(runs)) return;
+  const drawn = runs.map((run) => {
+    const span = document.createElement("span"), leaf = document.createElement("span");
+    span.className = "run";
+    leaf.className = "leaf";
+    applyTextStyles(span, run.textStyles, false);
+    renderText(leaf, String(run.text ?? ""));
+    span.append(leaf);
+    return span;
+  });
+  el.prepend(...drawn);
 }
 
 function forget(el) {
@@ -482,7 +505,7 @@ function applySnapshot(snapshot) {
 function sizeStage() {
   for (const root of stage.querySelectorAll(".root")) root.style.width = mode === "flow" ? "" : cols(terminal.columns);
   // Flow mode sizes boxes against the terminal's columns and rows.
-  if (mode === "flow") for (const [id, props] of nodeProps) if (nodeTypes.get(id) === "ink-box") applyBox(elements.get(id), props.style || {});
+  if (mode === "flow") for (const [id, props] of nodeProps) if (nodeTypes.get(id) === "ink-box") applyBox(elements.get(id), boxStyle(props));
 }
 
 // ------------------------------------------------------------- connection

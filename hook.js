@@ -511,7 +511,7 @@ function click({ id, x = 0, y = 0, mods }) {
 function syncScroll() {
   const ops = [];
   for (const [id, entry] of shadow) {
-    const style = entry.props?.style;
+    const style = entry.props?.style ?? entry.props; // flat on boxes in newer builds
     if (!style || (style.overflowY ?? style.overflow) !== "scroll") continue;
     const node = live.get(id)?.deref();
     if (!node) continue;
