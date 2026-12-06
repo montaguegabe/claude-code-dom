@@ -1,0 +1,14 @@
+{
+  "name": "claude-code-dom-explainer",
+  "private": true,
+  "type": "module",
+  "description": "Source of the explainer video: an HTML animation rendered frame by frame.",
+  "scripts": {
+    "voice": "node voice.mjs",
+    "footage": "node footage.mjs",
+    "render": "node render.mjs"
+  },
+  "devDependencies": {
+    "playwright-core": "^1.50.0"
+  }
+}

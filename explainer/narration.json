@@ -1,0 +1,16 @@
+{
+  "voice": "694f9389-aac1-45b6-b726-9d9369183238",
+  "model": "sonic-2",
+  "scenes": [
+    { "id": "hook", "text": "This is Claude Code, running in a terminal. And this is the same session, at the same moment, in a browser. Not a screenshot. Not a terminal emulator. Real HTML, styled with CSS. Here's how it works." },
+    { "id": "react", "text": "Claude Code's interface is a React app. React doesn't draw anything itself. It works out what the interface should be, and hands that to a renderer. On the web, the renderer builds the DOM. In Claude Code, it draws boxes and text as characters on a grid." },
+    { "id": "hostconfig", "text": "React talks to every renderer through one short list of functions, called the host config. Create an element. Add a child. Update its properties. Change some text. Remove it. Everything you see on screen goes through these calls. Listen here, and you can rebuild the interface anywhere." },
+    { "id": "inside", "text": "The hard part is getting in. Claude Code ships as a single executable, with about three thousand minified JavaScript files packed inside. We don't touch it. It's built with Bun, and Bun will load one extra script before the app starts. That script finds the file that holds the renderer, writes a patched copy where the host config passes through our wrapper, and redirects the app to load the copy." },
+    { "id": "wrapper", "text": "The wrapper does two things with every call. It passes the call on to the terminal renderer, untouched, so the terminal keeps working. And it writes the call down as a small message: create node forty-two, a box. Put it inside node seven. Set this text. Those messages stream to the browser over a WebSocket." },
+    { "id": "page", "text": "The page replays them as real elements. A box becomes a flexbox div. A terminal border becomes a CSS border. Sizes counted in character cells become multiples of one measured character. The app already describes its layout as flexbox, so the browser just does the layout itself." },
+    { "id": "input", "text": "Input travels the other way. A key pressed in the browser becomes the exact bytes a terminal would send, pushed into the app's standard input. The app can't tell the difference." },
+    { "id": "tags", "text": "One thing is still missing: meaning. A tree of boxes doesn't say which box is your message, and which is a tool call. But the React components above each box know. So as each box is created, the hook walks up the component tree, reads their props, and labels the element: user message. Tool call. Code block." },
+    { "id": "flow", "text": "With those labels, a stylesheet can take over. Turn off the terminal's full-screen mode, and the conversation becomes one long column that scrolls like a document. Tables drawn with line characters are read back into real tables. And a theme file restyles everything, live, the moment you save it." },
+    { "id": "close", "text": "One app. One unmodified binary. One React tree. And now, a second place to draw it." }
+  ]
+}

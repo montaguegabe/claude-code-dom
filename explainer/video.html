@@ -1,0 +1,332 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>claude-code-dom: how it works</title>
+<link rel="stylesheet" href="video.css">
+</head>
+<body>
+<!-- One 1920x1080 frame. Every scene is a <section>; an element appears at its
+     data-at (seconds into the scene, or the words of the narration it goes
+     with) and leaves at data-out. video.js draws the frame for any time. -->
+<svg width="0" height="0" style="position:absolute">
+  <defs>
+    <symbol id="atom" viewBox="-50 -50 100 100">
+      <g fill="none" stroke="currentColor" stroke-width="4">
+        <ellipse rx="44" ry="17"/><ellipse rx="44" ry="17" transform="rotate(60)"/><ellipse rx="44" ry="17" transform="rotate(120)"/>
+      </g>
+      <circle r="7" fill="currentColor"/>
+    </symbol>
+    <marker id="head" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" fill="context-stroke"/></marker>
+  </defs>
+</svg>
+
+<div id="frame">
+  <div id="paper"></div>
+
+  <!-- ============================================================ 1 hook -->
+  <section class="scene" id="s-hook">
+    <div class="over" style="left:56px;top:52px" data-at="-1">The terminal</div>
+    <div class="over" style="left:988px;top:52px" data-at="And this is -0.2">A browser, same session</div>
+    <div id="hook-term" style="left:56px;top:96px;width:872px" data-at="-1"></div>
+    <div id="hook-web" style="left:988px;top:96px;width:876px" data-at="And this is -0.2"></div>
+    <div id="hook-marks" style="left:988px;top:132px"></div>
+    <div class="claims" style="left:56px;top:822px">
+      <div class="claim no" data-at="Not a screenshot"><b>✕</b> not a screenshot</div>
+      <div class="claim no" data-at="Not a terminal"><b>✕</b> not a terminal emulator</div>
+      <div class="claim yes" data-at="Real HTML"><b>✓</b> real HTML, styled with CSS</div>
+    </div>
+  </section>
+
+  <!-- =========================================================== 2 react -->
+  <section class="scene" id="s-react">
+    <svg class="wires" viewBox="0 0 1920 1080">
+      <path class="wire" d="M610 500 H736" data-at="React doesn't" data-fx="draw"/>
+      <path class="wire" d="M984 500 H1090 Q1130 500 1130 460 V345 Q1130 305 1170 305 H1232" data-at="hands that" data-fx="draw" data-dur="0.9" data-on="On the web" data-off="In Claude Code"/>
+      <path class="wire" d="M984 500 H1090 Q1130 500 1130 540 V660 Q1130 700 1170 700 H1232" data-at="hands that" data-fx="draw" data-dur="0.9" data-on="In Claude Code"/>
+    </svg>
+    <div class="card" style="left:90px;top:230px;width:520px;height:540px" data-at="0.2">
+      <div class="label">React components</div>
+      <div class="tree">
+        <div class="leafrow" style="--d:0" data-at="interface is" data-fx="left">&lt;App&gt;</div>
+        <div class="leafrow" style="--d:1" data-at="interface is +0.12" data-fx="left">&lt;UserMessage /&gt;</div>
+        <div class="leafrow" style="--d:1" data-at="interface is +0.24" data-fx="left">&lt;ToolGroup /&gt;</div>
+        <div class="leafrow" style="--d:1" data-at="interface is +0.36" data-fx="left">&lt;AssistantMessage /&gt;</div>
+        <div class="leafrow" style="--d:1" data-at="interface is +0.48" data-fx="left">&lt;PromptInput /&gt;</div>
+      </div>
+      <div class="foot">what the interface should be</div>
+    </div>
+    <div class="core" style="left:740px;top:380px" data-at="React doesn't -0.2" data-fx="pop">
+      <svg viewBox="-50 -50 100 100"><use href="#atom" x="-50" y="-50" width="100" height="100"/></svg>
+      <b>React</b>
+    </div>
+    <div class="note" style="left:700px;top:640px;width:320px;text-align:center" data-at="It works out">works out what changed,<br>draws nothing itself</div>
+    <div class="note plug" style="left:1010px;top:440px" data-at="to a renderer">a renderer</div>
+
+    <div class="card rend" style="left:1236px;top:150px;width:594px;height:310px" data-at="to a renderer" data-on="On the web" data-off="In Claude Code">
+      <div class="label">react-dom <span>on the web</span></div>
+      <div class="minidom">
+        <div class="el h" data-at="builds the DOM" data-fx="pop"><code>&lt;h1&gt;</code></div>
+        <div class="el p" data-at="builds the DOM +0.15" data-fx="pop"><code>&lt;p&gt;</code></div>
+        <div class="el p short" data-at="builds the DOM +0.3" data-fx="pop"><code>&lt;p&gt;</code></div>
+        <div class="el btn" data-at="builds the DOM +0.45" data-fx="pop"><code>&lt;button&gt;</code></div>
+      </div>
+    </div>
+    <div class="card rend" style="left:1236px;top:520px;width:594px;height:360px" data-at="to a renderer +0.15" data-on="In Claude Code">
+      <div class="label">Claude Code's renderer <span>a fork of Ink</span></div>
+      <div class="cells" id="react-cells"></div>
+    </div>
+  </section>
+
+  <!-- ====================================================== 3 hostconfig -->
+  <section class="scene" id="s-hostconfig">
+    <svg class="wires" viewBox="0 0 1920 1080">
+      <path class="wire" id="hc-in" d="M296 480 H462" data-at="talks to" data-fx="draw"/>
+      <path class="wire" id="hc-out" d="M1298 480 H1396" data-at="talks to +0.3" data-fx="draw"/>
+      <path class="wire tap" d="M880 812 V850 Q880 890 920 890 H1090" data-at="Listen here" data-fx="draw" data-dur="0.8"/>
+      <g id="hc-dots"></g>
+    </svg>
+    <div class="core small" style="left:110px;top:388px" data-at="0.2" data-fx="pop">
+      <svg viewBox="-50 -50 100 100"><use href="#atom" x="-50" y="-50" width="100" height="100"/></svg>
+      <b>React</b>
+    </div>
+    <div class="card panel" style="left:466px;top:150px;width:828px;height:660px" data-at="one short list">
+      <div class="label mono">host config <span>what React asks of any renderer</span></div>
+      <div class="fn" data-at="one short list +0.2" data-on="Create an element" data-off="Add a child"><code>createInstance<i>(type, props)</i></code><em>create an element</em></div>
+      <div class="fn" data-at="one short list +0.3" data-on="Add a child" data-off="Update its"><code>appendChild<i>(parent, child)</i></code><em>add a child</em></div>
+      <div class="fn" data-at="one short list +0.4" data-on="Update its" data-off="Change some"><code>commitUpdate<i>(node, props)</i></code><em>update its properties</em></div>
+      <div class="fn" data-at="one short list +0.5" data-on="Change some" data-off="Remove it"><code>commitTextUpdate<i>(node, text)</i></code><em>change some text</em></div>
+      <div class="fn" data-at="one short list +0.6" data-on="Remove it" data-off="Everything you"><code>removeChild<i>(parent, child)</i></code><em>remove it</em></div>
+    </div>
+    <div class="card" style="left:1400px;top:270px;width:440px;height:420px" data-at="talks to +0.4">
+      <div class="label">a renderer <span>here: the terminal</span></div>
+      <pre class="demo" id="hc-demo"></pre>
+      <div id="hc-mini"></div>
+    </div>
+    <div class="tapnote" style="left:1100px;top:856px" data-at="Listen here +0.5" data-fx="left">
+      <span class="ear">◉</span> listen here <b>→</b> rebuild the interface anywhere
+    </div>
+  </section>
+
+  <!-- ========================================================== 4 inside -->
+  <section class="scene" id="s-inside">
+    <div class="card" style="left:90px;top:150px;width:716px;height:624px" data-at="ships as -0.3">
+      <div class="exe"><span class="fileicon"></span><div><b>claude</b><small>one executable, built with Bun</small></div></div>
+      <canvas id="chunks" width="1320" height="760" style="width:660px;height:380px" data-at="about three thousand -0.3" data-fx="fade"></canvas>
+      <div class="foot left" data-at="about three thousand"><code>/$bunfs/root/</code> &nbsp;≈ 3,000 minified JavaScript files</div>
+      <div class="legend">
+        <span data-at="finds the file"><i class="sq hot"></i> the renderer</span>
+        <span data-at="writes a patched"><i class="sq warm"></i> ≈ 340 files that lead to it</span>
+      </div>
+      <div class="stamp" data-at="We don't touch" data-fx="stamp">not modified</div>
+    </div>
+
+    <div class="facts" style="left:900px;top:230px" data-at="single executable -0.2" data-out="built with Bun -0.6">
+      <div data-at="single executable -0.2"><b>1</b> executable</div>
+      <div data-at="about three thousand"><b>≈ 3,000</b> JavaScript files inside, minified</div>
+      <div data-at="We don't touch"><b>0</b> changes to it</div>
+    </div>
+    <div class="card cmd" style="left:870px;top:150px;width:960px" data-at="built with Bun -0.2">
+      <code><span class="dim">$</span> BUN_OPTIONS=<span class="str">"--preload <mark data-on="one extra script">hook.js</mark>"</span> claude</code>
+      <small data-at="one extra script" data-fx="fade">Bun runs our script inside the process, before the app</small>
+    </div>
+
+    <div class="step" style="left:870px;top:330px;width:960px" data-at="finds the file -0.1">
+      <b>1</b>
+      <div><h4>Find the renderer</h4>
+        <code class="line">…=Y.default({<mark class="on">getRootHostContext:</mark>…</code>
+        <small>the one file with the shape of a host config</small></div>
+    </div>
+    <div class="step" style="left:870px;top:500px;width:960px" data-at="writes a patched -0.1">
+      <b>2</b>
+      <div><h4>Write a patched copy</h4>
+        <code class="line del">− =Y.default({getRootHostContext:</code>
+        <code class="line add">+ =<mark class="on">globalThis.__ccDomWrap(</mark>Y.default<mark class="on">)</mark>({getRootHostContext:</code>
+        <small>saved in <code>~/.cache/claude-code-dom/</code>, once per Claude Code version</small></div>
+    </div>
+    <div class="step" style="left:870px;top:706px;width:960px" data-at="and redirects -0.1">
+      <b>3</b>
+      <div><h4>Redirect the app's imports</h4>
+        <code class="line">import("/$bunfs/root/…")  <span class="arrow">→</span>  <mark class="on">the copy</mark></code>
+        <small>a resolver plugin answers with the patched files</small></div>
+    </div>
+  </section>
+
+  <!-- ========================================================= 5 wrapper -->
+  <section class="scene" id="s-wrapper">
+    <svg class="wires" viewBox="0 0 1920 1080">
+      <path class="wire" id="wr-in" d="M286 290 H632" data-at="0.3" data-fx="draw"/>
+      <path class="wire" id="wr-out" d="M1068 290 H1394" data-at="It passes" data-fx="draw" data-on="It passes" data-off="And it writes"/>
+      <path class="wire" id="wr-down" d="M850 392 V492" data-at="And it writes" data-fx="draw" data-on="And it writes" data-off="Those messages"/>
+      <path class="wire" id="wr-ws" d="M1288 700 H1412" data-at="Those messages" data-fx="draw" data-on="Those messages"/>
+      <g id="wr-dots"></g>
+    </svg>
+    <div class="core small" style="left:100px;top:198px" data-at="0.1" data-fx="pop">
+      <svg viewBox="-50 -50 100 100"><use href="#atom" x="-50" y="-50" width="100" height="100"/></svg>
+      <b>React</b>
+    </div>
+    <div class="callchip" id="wr-call" style="left:298px;top:234px" data-at="every call -0.4" data-fx="fade">createInstance("ink-box", props)</div>
+    <div class="card wrapbox" style="left:636px;top:190px;width:428px;height:200px" data-at="0.2" data-fx="pop">
+      <b>the wrapper</b><small>hook.js, around the host config</small>
+    </div>
+    <div class="way" style="left:1086px;top:214px" data-at="It passes" data-on="It passes" data-off="And it writes"><b>1</b> pass it on, untouched</div>
+    <div class="way" style="left:880px;top:420px" data-at="And it writes" data-on="And it writes" data-off="Those messages"><b>2</b> write it down</div>
+    <div class="shrink" style="left:1400px;top:150px;--s:0.573"><div id="wr-term" style="width:872px" data-at="It passes -0.2"></div></div>
+    <div class="note" style="left:1400px;top:420px;width:500px;text-align:center" data-at="keeps working" data-fx="fade">the terminal keeps working</div>
+
+    <div class="card msgs" style="left:412px;top:496px;width:876px;height:420px" data-at="And it writes">
+      <code class="msg" data-at="create node" data-on="create node" data-off="Put it">{ op: <s>"create"</s>, id: <n>42</n>, type: <s>"ink-box"</s> }</code>
+      <code class="msg" data-at="Put it" data-on="Put it" data-off="Set this">{ op: <s>"insert"</s>, parent: <n>7</n>, child: <n>42</n> }</code>
+      <code class="msg" data-at="Set this" data-on="Set this" data-off="Those messages">{ op: <s>"text"</s>, id: <n>43</n>, text: <s>"Hello"</s> }</code>
+      <div class="ticker" id="wr-ticker" data-at="Those messages -0.3" data-fx="fade"></div>
+    </div>
+    <div class="pipe" style="left:1296px;top:646px" data-at="Those messages" data-fx="fade">WebSocket</div>
+    <div class="card browser" style="left:1416px;top:560px;width:424px;height:300px" data-at="Those messages -0.2">
+      <div class="label">the browser</div>
+      <div class="count"><b id="wr-count">0</b><span>messages in the clip<br>at the start of this video</span></div>
+    </div>
+  </section>
+
+  <!-- ============================================================ 6 page -->
+  <section class="scene" id="s-page">
+    <div class="maps" style="left:80px;top:128px;width:840px">
+      <div class="map" data-at="A box becomes -0.15" data-on="A box becomes" data-off="A terminal border">
+        <div class="from"><code>ink-box</code></div><span class="to">→</span>
+        <div class="into"><code>&lt;div class="box"&gt;</code><small>display: flex</small></div>
+      </div>
+      <div class="map" data-at="A terminal border -0.15" data-on="A terminal border" data-off="Sizes counted">
+        <div class="from"><pre class="chars">╭────────╮
+│        │
+╰────────╯</pre></div><span class="to">→</span>
+        <div class="into"><div class="cssbox"></div><small>border: 1px solid; border-radius: 7px</small></div>
+      </div>
+      <div class="map" data-at="Sizes counted -0.15" data-on="Sizes counted" data-off="The app already">
+        <div class="from"><code>width: 40</code><small>character cells</small></div><span class="to">→</span>
+        <div class="into"><code>calc(40 * var(--cw))</code><small><span class="cell">0</span> one measured character = <code>--cw</code></small></div>
+      </div>
+      <div class="map" data-at="The app already -0.15" data-on="The app already">
+        <div class="from"><code>flexDirection: "column"</code><code>gap: 1</code></div><span class="to">→</span>
+        <div class="into"><code>flex-direction: column</code><code>gap: 1 row</code><small>the browser does the layout</small></div>
+      </div>
+    </div>
+    <div id="page-web" style="left:988px;top:96px;width:876px" data-at="0.2"></div>
+    <div class="badge" id="page-count" style="left:1478px;top:42px" data-at="replays them" data-fx="fade"><b>0</b> elements built from messages</div>
+  </section>
+
+  <!-- =========================================================== 7 input -->
+  <section class="scene" id="s-input">
+    <svg class="wires" viewBox="0 0 1920 1080">
+      <path class="wire" id="in-wire" d="M470 300 H1520" data-at="A key pressed" data-fx="draw" data-dur="1.6"/>
+      <g id="in-dots"></g>
+    </svg>
+    <div class="stop" style="left:120px;top:190px;width:350px" data-at="A key pressed -0.2">
+      <div class="label">in the browser</div>
+      <div class="keys"><kbd>h</kbd><kbd>↑</kbd><kbd>⏎</kbd></div>
+    </div>
+    <div class="stop mid" style="left:590px;top:190px;width:330px" data-at="exact bytes -0.3">
+      <div class="label">the bytes a terminal sends</div>
+      <div class="bytes"><code>68</code><code>1b 5b 41</code><code>0d</code></div>
+    </div>
+    <div class="stop mid" style="left:1010px;top:190px;width:390px" data-at="pushed into -0.2">
+      <div class="label">over the WebSocket, then</div>
+      <code class="big">process.stdin.push(bytes)</code>
+    </div>
+    <div class="stop" style="left:1520px;top:190px;width:290px" data-at="pushed into +0.4">
+      <div class="label">Claude Code</div>
+      <div class="plain">reads it like any<br>keyboard input</div>
+    </div>
+    <div class="over" style="left:56px;top:500px" data-at="0.4">Typed in the browser</div>
+    <div class="over" style="left:988px;top:500px" data-at="0.4">Echoed in the terminal</div>
+    <div id="in-web" style="left:56px;top:544px;width:876px" data-at="0.4"></div>
+    <div id="in-term" style="left:988px;top:544px;width:872px" data-at="0.4"></div>
+  </section>
+
+  <!-- ============================================================ 8 tags -->
+  <section class="scene" id="s-tags">
+    <div class="ask" style="left:90px;top:330px" data-at="still missing" data-out="But the React -0.6">Which box<br>is which?<small>the tree only says: box, box, text, box</small></div>
+    <div class="over" style="left:90px;top:120px" data-at="But the React -0.2">What the hook is handed with each new box</div>
+    <svg class="wires" viewBox="0 0 1920 1080">
+      <path class="wire up" id="tg-up" d="M150 742 V300" data-at="walks up" data-fx="draw" data-dur="1.3"/>
+    </svg>
+    <div class="fiber comp" style="left:200px;top:180px;width:660px" data-at="But the React" data-on="reads their">
+      <i>component</i><code>ƒ <span class="dim">(minified name)</span></code>
+      <code class="props">props.message = { type: <mark data-on="reads their">"user"</mark>, … }</code>
+    </div>
+    <div class="fiber comp" style="left:200px;top:372px;width:660px" data-at="But the React +0.15" data-on="reads their">
+      <i>component</i><code>ƒ <span class="dim">(minified name)</span></code>
+      <code class="props">props.param = { type: <mark data-on="reads their">"text"</mark> }</code>
+    </div>
+    <div class="fiber host" style="left:200px;top:564px;width:660px" data-at="as each box -0.2">
+      <i>the new box</i><code>ink-box</code>
+      <code class="props">createInstance(type, props, …, <mark data-on="walks up">fiber</mark>)</code>
+    </div>
+    <div class="note" style="left:200px;top:776px;width:660px" data-at="walks up +0.4" data-fx="fade"><code>fiber.return</code>, again and again: names are minified, but prop names survive</div>
+    <div class="result" style="left:200px;top:850px" data-at="labels the element"><code>data-kind="user" data-part="text"</code></div>
+
+    <div id="tags-web" style="left:988px;top:96px;width:876px" data-at="0.2"></div>
+    <div id="tags-marks" style="left:988px;top:132px"></div>
+  </section>
+
+  <!-- ============================================================ 9 flow -->
+  <section class="scene" id="s-flow">
+    <div class="card editor" style="left:80px;top:128px;width:840px;height:400px" data-at="0.2" data-out="Tables drawn -0.5">
+      <div class="label mono">theme.css</div>
+      <pre class="css" id="flow-css1"><span class="sel">[data-kind="user"]</span> {
+  background: <span class="val">#efeadd</span>;
+  border-radius: <span class="val">18px</span>;
+  padding: <span class="val">12px 18px</span>;
+}</pre>
+    </div>
+    <div class="card flag" style="left:80px;top:560px;width:840px" data-at="Turn off -0.2" data-out="Tables drawn -0.5">
+      <code>./claude-dom <mark class="on">--flow</mark></code>
+      <small>no full-screen mode: the app keeps the whole conversation in its tree, as one column, and the page scrolls it natively</small>
+    </div>
+
+    <div class="card tbl" style="left:80px;top:128px;width:840px" data-at="Tables drawn -0.2" data-out="And a theme -0.5">
+      <div class="label">what the app draws <span>text and line characters</span></div>
+      <pre class="drawn" id="flow-drawn"></pre>
+      <div class="down" data-at="read back" data-fx="fade">↓ &nbsp;read back by the page</div>
+      <div class="label second" data-at="read back">what the page builds <span>&lt;table&gt;</span></div>
+      <div class="crop" id="flow-table" data-at="read back +0.2" data-fx="pop"></div>
+    </div>
+
+    <div class="card editor" style="left:80px;top:128px;width:840px;height:470px" data-at="And a theme -0.2">
+      <div class="label mono">theme.css <span class="saved" data-at="the moment you" data-fx="fade">saved ✓</span></div>
+      <pre class="css" id="flow-css2"><span class="sel">:root</span> {
+  --accent: <span class="val">#2f6db5</span>;
+  --bg: <span class="val">#f1f5fa</span>;
+  --fg: <span class="val">#17212f</span>;
+  --ui: <span class="val">"Iowan Old Style", serif</span>;
+}</pre>
+    </div>
+
+    <div id="flow-web" style="left:988px;top:96px;width:876px" data-at="0.2"></div>
+  </section>
+
+  <!-- =========================================================== 10 close -->
+  <section class="scene" id="s-close">
+    <div class="ones">
+      <div data-at="One app -0.1">One app.</div>
+      <div data-at="One unmodified -0.1">One unmodified binary.</div>
+      <div data-at="One React -0.1">One React tree.</div>
+    </div>
+    <svg class="wires" viewBox="0 0 1920 1080">
+      <path class="wire" d="M960 300 V330 Q960 360 930 360 H470 Q440 360 440 390 V404" data-at="One React +0.2" data-fx="draw" data-dur="0.8"/>
+      <path class="wire accent" d="M960 300 V330 Q960 360 990 360 H1450 Q1480 360 1480 390 V404" data-at="a second place -0.2" data-fx="draw" data-dur="0.8"/>
+    </svg>
+    <div class="core tiny" style="left:922px;top:224px" data-at="One React" data-fx="pop"><svg viewBox="-50 -50 100 100"><use href="#atom" x="-50" y="-50" width="100" height="100"/></svg></div>
+    <div class="shrink" style="left:170px;top:410px"><div id="close-term" style="width:872px" data-at="One React +0.2"></div></div>
+    <div class="shrink" style="left:1210px;top:410px"><div id="close-web" style="width:876px" data-at="a second place -0.2"></div></div>
+    <div class="endcard" data-at="end -3.0" data-fx="fade">
+      <b>claude-code-dom</b>
+      <span>Claude Code's terminal interface, as real DOM</span>
+    </div>
+  </section>
+
+  <div id="chapter"><b></b><span></span></div>
+  <div id="caption"><span></span></div>
+  <div id="progress"><i></i></div>
+</div>
+<script src="video.js"></script>
+</body>
+</html>
