@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>Claude Code Restyle</title>
+<link rel="stylesheet" href="start.css">
+<script src="start.js" defer></script>
+</head>
+<body>
+<main>
+  <svg class="mark" viewBox="0 0 64 64" aria-hidden="true">
+    <rect width="64" height="64" rx="14"/>
+    <path d="M25 20 13 32l12 12M39 20l12 12-12 12"/>
+  </svg>
+  <h1>Claude Code Restyle</h1>
+  <p id="notice" class="notice" hidden></p>
+  <p class="ask">Choose the folder to run Claude Code in.</p>
+  <button id="choose" type="button" class="primary">Open a folder…</button>
+  <label class="resume"><input id="resume" type="checkbox"> Continue the last conversation in that folder</label>
+  <section id="recent" hidden>
+    <h2>Recent</h2>
+    <ul id="folders"></ul>
+  </section>
+  <p id="status" class="status" role="status" hidden></p>
+  <pre id="problem" class="problem" role="alert" hidden></pre>
+</main>
+</body>
+</html>

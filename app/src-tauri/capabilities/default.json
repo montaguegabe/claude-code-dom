@@ -1,0 +1,7 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "default",
+  "description": "What the app's own start page may do. The session page is served by Claude Code on 127.0.0.1 and gets nothing.",
+  "windows": ["*"],
+  "permissions": ["core:default"]
+}
