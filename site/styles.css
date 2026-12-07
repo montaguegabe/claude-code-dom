@@ -270,9 +270,9 @@ pre.code {
 .md-table td:first-child { white-space: nowrap; }
 .md-table td:first-child code { padding: 0; background: none; color: var(--accent-ink); }
 .md-table td + td { color: var(--muted); }
-.safety { display: grid; gap: 14px; padding-top: 14px; }
+.safety { display: grid; gap: 14px; align-content: start; }
 .safety > p { color: var(--muted); max-width: 66ch; }
-.safety ul { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px 36px; }
+.safety ul { display: grid; gap: 10px; }
 .safety li { font-size: 0.95rem; color: var(--muted); max-width: 58ch; }
 .safety li b { color: var(--fg); }
 
@@ -316,7 +316,6 @@ footer .mark { font-size: 13px; }
   .docs-contents b { grid-column: 1 / -1; }
   .steps li { grid-template-columns: 1.6rem minmax(0, 1fr); }
   .steps li > :not(.step-text) { grid-column: 2; }
-  .safety ul { grid-template-columns: minmax(0, 1fr); }
   .limits > div { grid-template-columns: minmax(0, 1fr); }
 }
 @media (max-width: 560px) {

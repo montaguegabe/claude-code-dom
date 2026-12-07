@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>claude-code-restyle: the Claude Code CLI, without the terminal look</title>
-<meta name="description" content="The Claude Code CLI is a terminal app, and it looks like one. claude-code-restyle runs the CLI you already have and draws its interface in a browser tab as real HTML, which one CSS file restyles.">
+<meta name="description" content="The Claude Code CLI, drawn in your browser as real HTML. Style it however you want with one CSS file.">
 <meta name="color-scheme" content="light dark">
 <meta name="theme-color" content="#faf8f3" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#1c1b19" media="(prefers-color-scheme: dark)">
@@ -43,22 +43,21 @@
 <section class="hero wrap">
   <h1><span class="grid-type">Claude Code CLI,</span> without the terminal look.</h1>
   <div class="hero-text">
-    <p class="lede">The Claude Code CLI is the most capable coding agent I have used, and it looks like every other terminal app: one font, one size, tables drawn with box characters. claude-code-restyle keeps that CLI and draws its interface a second time in your browser, as real HTML that one CSS file restyles.</p>
-    <p class="lede">It starts the Claude Code you already have, with one extra script loaded. Your terminal keeps working, and you can type, paste, click and scroll in the browser tab as well.</p>
+    <p class="lede">The same CLI, drawn in your browser as real HTML. Style it however you want with one CSS file.</p>
   </div>
   <div class="prompt-card">
     <div class="command">
       <code id="run-command"><span class="sigil" aria-hidden="true">$</span> npx claude-code-restyle</code>
       <button class="copy" type="button" data-copy="npx claude-code-restyle">Copy</button>
     </div>
-    <p class="status">Runs the Claude Code that is installed and signed in on your machine. Nothing of Claude Code is redistributed.</p>
+    <p class="status">Runs the Claude Code already installed on your machine.</p>
   </div>
 </section>
 
 <section class="replay wrap" aria-labelledby="replay-title">
   <div class="replay-head">
-    <h2 id="replay-title">One real session, played back here</h2>
-    <p>I typed a prompt into the browser page and Claude Code answered. The left side shows what the terminal displayed. The right side runs the page code that claude-code-restyle serves, and draws the session again from the <span id="update-count">2,110</span> updates the script sent, at the pace they arrived. It is a recording, so typing into it does nothing.</p>
+    <h2 id="replay-title">A real session, replayed by the real page code</h2>
+    <p>It drew this from the <span id="update-count">2,110</span> updates Claude Code sent. It is a recording, so typing does nothing.</p>
   </div>
   <figure class="win term">
     <figcaption class="winbar"><i></i><i></i><i></i><span>Terminal · claude · 96 × 30</span></figcaption>
@@ -78,7 +77,7 @@
   </figure>
   <div class="restyle needs-js" id="restyle">
     <h3>Restyle it here</h3>
-    <p>The page in the recording is made of elements, so CSS restyles it. Choose a look or write your own. The page takes on whatever is in the box as you type.</p>
+    <p>Pick a look or write your own CSS. The page changes as you type.</p>
     <div class="look-buttons" id="looks" role="group" aria-label="Looks">
       <button type="button" data-look="bundled" aria-pressed="false">Bundled</button>
       <button type="button" data-look="dark" aria-pressed="false">Bundled, dark</button>
@@ -136,8 +135,7 @@ body {
 
 <section id="video" class="wrap section">
   <div class="section-head">
-    <h2>The whole mechanism in three minutes</h2>
-    <p>A narrated explanation of how a terminal app ends up as a web page, with footage of a real session and drawn diagrams.</p>
+    <h2>How it works, in three minutes</h2>
   </div>
   <figure class="win film">
     <video controls preload="none" poster="assets/explainer-poster.webp" width="1920" height="1080">
@@ -149,34 +147,32 @@ body {
 <section id="how" class="wrap section">
   <div class="section-head">
     <h2>What happens when you run it</h2>
-    <p>Claude Code's interface is a React app that draws to a terminal. claude-code-restyle gives the same app a second place to draw.</p>
   </div>
   <ol class="steps">
     <li>
       <div class="step-text">
         <h3>It loads one script first</h3>
-        <p>Claude Code is a single executable built with Bun, and Bun reads the <code>BUN_OPTIONS</code> variable when it starts. That is enough to load one script inside the process before Claude Code itself begins.</p>
-        <p>The executable on disk is never written to. Run plain <code>claude</code> and you get the stock app.</p>
+        <p>Claude Code is built with Bun, which can load one extra script before the app starts. The executable on disk is never changed.</p>
       </div>
       <pre class="code"><code>BUN_OPTIONS="--preload hook.js" claude</code></pre>
     </li>
     <li>
       <div class="step-text">
-        <h3>The script copies every call React makes to the renderer</h3>
-        <p>React leaves the drawing to a renderer and tells it what to do: create this node, put it inside that one, change its text. The script wraps those renderer functions. Every call still reaches the terminal renderer, so the terminal keeps working, and the script writes down a copy.</p>
+        <h3>The script copies what React tells the renderer</h3>
+        <p>React tells a renderer what to draw. The script copies each of those calls and still passes it on, so the terminal keeps working.</p>
       </div>
       <figure class="code-fig">
         <pre class="code"><code>{ "op": "create", "id": 110, "type": "#text", "text": "R " }
 { "op": "insert", "parent": 111, "child": 110, "before": null }
 { "op": "text", "id": 110,
   "text": "Run hello.py with python3. Then list its functions " }</code></pre>
-        <figcaption>Three of the updates in the recording above, as the page received them: the prompt being typed.</figcaption>
+        <figcaption>Three updates from the recording above: the prompt being typed.</figcaption>
       </figure>
     </li>
     <li>
       <div class="step-text">
         <h3>The page builds the same tree out of elements</h3>
-        <p>The copies travel over a WebSocket on <code>127.0.0.1</code> to a page served from the same process. The page turns each node into an element: a box becomes a flexbox <code>div</code>, and a border made of terminal characters becomes a CSS border.</p>
+        <p>The copies go over a local WebSocket to a page that turns each node into an HTML element.</p>
       </div>
       <pre class="code"><code>&lt;div class="box" data-id="168"
      data-kind="user" data-part="text" data-direction="row"&gt;
@@ -187,7 +183,7 @@ body {
     <li>
       <div class="step-text">
         <h3>What you do in the page goes back as terminal input</h3>
-        <p>The page sends keys and pasted text back as the bytes a terminal would send, and Claude Code's own input handling reads them. A click names the element it landed on, and that element's own click handler runs. The session lives in the terminal process, so closing the tab changes nothing.</p>
+        <p>Keys, pastes and clicks reach Claude Code as if they came from the terminal.</p>
       </div>
       <pre class="code"><code>Enter      →  \r
 Shift+Tab  →  \x1b[Z
@@ -199,8 +195,7 @@ paste      →  \x1b[200~ … \x1b[201~</code></pre>
 <section id="document" class="wrap section">
   <div class="section-head">
     <h2>The session as a document</h2>
-    <p>A terminal app places everything on a grid of character cells. By default claude-code-restyle shows the session as a document instead. It scrolls like any web page, the prompt stays at the bottom of the window, and a table in a reply is a real <code>&lt;table&gt;</code>.</p>
-    <p>Each part of the conversation is tagged with what it is, so a stylesheet can pick it out. Choose a selector to see what it matches in this picture of the finished session.</p>
+    <p>Every part of the conversation is tagged, so CSS can pick it out. Choose a selector to see what it matches.</p>
   </div>
   <div class="parts">
     <figure class="win shot" id="shot">
@@ -218,24 +213,22 @@ paste      →  \x1b[200~ … \x1b[201~</code></pre>
       <li><button type="button" data-part="prompt" aria-pressed="false"><code>[data-dock="prompt"]</code><span>The prompt area</span></button></li>
     </ul>
   </div>
-  <p class="aside">For the terminal's exact layout, <code>claude-restyle --ui-grid</code> mirrors the fullscreen terminal app cell for cell instead.</p>
+  <p class="aside"><code>claude-restyle --ui-grid</code> mirrors the terminal cell for cell instead.</p>
 </section>
 
 <section id="theme" class="wrap section">
   <div class="section-head">
     <h2>One CSS file sets the look</h2>
-    <p>The <a href="#restyle">box under the recording</a> is this in miniature. On your machine the styling lives in one file, and saving that file restyles every open page at once, without reloading.</p>
+    <p>Your look lives in <code>~/.claude-restyle/theme.css</code>. Save it and every open page restyles at once.</p>
   </div>
   <div class="theming">
     <div class="theming-text">
-      <p>The first run puts a copy of the bundled look at <code>~/.claude-restyle/theme.css</code>. That file is yours, and updates never overwrite your changes. This prints its path:</p>
-      <pre class="code"><code>claude-restyle --ui-theme</code></pre>
-      <p>Every colour the app uses is a CSS custom property. Claude Code draws its orange as <code>rgb(215,119,87)</code>, so setting <code>--c-215-119-87</code> replaces it everywhere.</p>
+      <p>Every colour the app uses is a CSS custom property: set <code>--c-215-119-87</code> and Claude Code's orange changes everywhere.</p>
+      <p>The <a href="demo/theme.css">bundled file</a> lists what a rule can select.</p>
     </div>
     <div class="theming-text">
-      <p>Edit the file in any editor, or have Claude Code do it. It is the thing running in that tab, so you can ask it to edit the file and watch the page change:</p>
+      <p>Or ask Claude Code to edit the file, and watch the page change:</p>
       <p class="bubble">Edit ~/.claude-restyle/theme.css. Make the accent blue and set the replies in a serif.</p>
-      <p>The comments in the <a href="demo/theme.css">bundled file</a> list what a rule can select: each kind of message, tool calls and their output, the blocks of a reply, the prompt area.</p>
     </div>
   </div>
 </section>
@@ -243,7 +236,7 @@ paste      →  \x1b[200~ … \x1b[201~</code></pre>
 <section id="install" class="wrap section">
   <div class="section-head">
     <h2>Install and run</h2>
-    <p>You need Claude Code installed and signed in, and Node.js 18 or later. Then run it where you would run <code>claude</code>. The <a href="docs/">documentation</a> covers every option, theming and how it works.</p>
+    <p>You need Claude Code and Node.js 18 or later. Every option is in the <a href="docs/">docs</a>.</p>
   </div>
   <div class="install">
     <div class="install-ways">
@@ -256,32 +249,16 @@ paste      →  \x1b[200~ … \x1b[201~</code></pre>
         <div class="command boxed"><code><span class="sigil" aria-hidden="true">$</span> npm i -g claude-code-restyle</code><button class="copy" type="button" data-copy="npm i -g claude-code-restyle">Copy</button></div>
         <div class="command boxed"><code><span class="sigil" aria-hidden="true">$</span> claude-restyle</code><button class="copy" type="button" data-copy="claude-restyle">Copy</button></div>
       </div>
-      <p>Claude Code starts in your terminal as usual. claude-code-restyle prints the page's address, <code>http://127.0.0.1:4777/</code> unless that port is taken, and opens it in your browser.</p>
+      <p>It prints the page's address and opens it in your browser. Other arguments go to <code>claude</code>.</p>
     </div>
-    <div class="table-scroll">
-      <table class="md-table">
-        <thead><tr><th>Option</th><th>What it does</th></tr></thead>
-        <tbody>
-          <tr><td><code>claude-restyle --continue</code></td><td>Every argument that does not start with <code>--ui-</code> is passed to <code>claude</code> unchanged.</td></tr>
-          <tr><td><code>--ui-grid</code></td><td>Mirror the fullscreen terminal app cell for cell, instead of the document view.</td></tr>
-          <tr><td><code>--ui-theme</code></td><td>Print the path of your theme file, <code>~/.claude-restyle/theme.css</code>, and exit.</td></tr>
-          <tr><td><code>--ui-port &lt;n&gt;</code></td><td>Serve the page on this port. The default is the first free one from 4777.</td></tr>
-          <tr><td><code>--ui-host &lt;name&gt;</code></td><td>Also accept the page through this host name, for a tunnel you run yourself. The link then carries a secret token.</td></tr>
-          <tr><td><code>--ui-no-open</code></td><td>Do not open the page in a browser. It is also left closed when you are signed in over SSH.</td></tr>
-        </tbody>
-      </table>
+    <div class="safety">
+      <h3>Kept to your machine</h3>
+      <ul>
+        <li>The page is served on <code>127.0.0.1</code> only.</li>
+        <li>Only its own page can connect. Other websites are refused.</li>
+        <li>The Claude Code executable is never changed.</li>
+      </ul>
     </div>
-  </div>
-
-  <div class="safety">
-    <h3>What it opens on your machine</h3>
-    <p>The page is a keyboard into your Claude Code session, so it is kept to your own machine unless you decide otherwise.</p>
-    <ul>
-      <li>The page is served on <code>127.0.0.1</code> only, so other machines on your network cannot reach it.</li>
-      <li>The server checks the Origin and Host of every request and accepts only its own page, so another website open in your browser cannot connect to it.</li>
-      <li>To use the page from another device, run a tunnel yourself and allow its host name with <code>--ui-host</code>. The link then needs a secret token.</li>
-      <li>The Claude Code executable is never written to. Patched copies of some of its scripts, about 11 MB for each Claude Code version, are kept in <code>~/.cache/claude-code-restyle</code> and used only when you start it through <code>claude-restyle</code>.</li>
-    </ul>
   </div>
 </section>
 
@@ -290,13 +267,12 @@ paste      →  \x1b[200~ … \x1b[201~</code></pre>
     <h2>Limits</h2>
   </div>
   <dl class="limits">
-    <div><dt>Unofficial</dt><dd>claude-code-restyle is not made by, affiliated with or endorsed by Anthropic.</dd></div>
-    <div><dt>A Claude Code update can break it</dt><dd>It depends on Claude Code's internals. A new Claude Code release can stop it working until claude-code-restyle is updated. When it cannot find what it needs, it says so and starts plain <code>claude</code> instead. When Claude Code is only newer than the last version tested, the page says so in its top bar and carries on.</dd></div>
-    <div><dt>macOS first</dt><dd>Day-to-day use has only been on macOS. On Linux it has been checked only as far as starting and drawing the first screens. Windows is not supported yet.</dd></div>
-    <div><dt>Native install only</dt><dd>It needs the native Claude Code install, the one that is a single executable. The older npm install runs on Node and cannot be hooked.</dd></div>
-    <div><dt>Long sessions make long pages</dt><dd>In the document view, old messages stay on the page, so a very long session means a very large page.</dd></div>
-    <div><dt>Not identical to the terminal</dt><dd>Text wraps by the browser's rules, so a long line can break in a different place. While the document view is on, the terminal shows Claude Code's classic, non-fullscreen interface. Typing through an input method editor (IME) is not handled.</dd></div>
+    <div><dt>Unofficial</dt><dd>Not made or endorsed by Anthropic.</dd></div>
+    <div><dt>A Claude Code update can break it</dt><dd>It depends on Claude Code's internals. When it cannot hook in, it says so and starts plain <code>claude</code>.</dd></div>
+    <div><dt>macOS first</dt><dd>Used daily on macOS, lightly checked on Linux, no Windows yet.</dd></div>
+    <div><dt>Native install only</dt><dd>It needs the native Claude Code install, not the older npm one.</dd></div>
   </dl>
+  <p class="aside">The <a href="docs/#limits">docs</a> list the rest.</p>
 </section>
 
 </main>
