@@ -120,9 +120,32 @@ function isFree(port) {
   });
 }
 
+const alive = (pid) => {
+  try { return process.kill(pid, 0); } catch (error) { return error.code === "EPERM"; }
+};
+
+// Claude Code binds the port seconds after it is chosen, so two sessions started
+// in the same moment would both find it free. A claim file, written with a flag
+// that fails if the file is already there, decides which of them has it.
+function claim(port) {
+  const file = path.join(os.tmpdir(), `claude-restyle-port-${port}`);
+  for (let attempt = 0; attempt < 2; attempt++) {
+    try {
+      fs.writeFileSync(file, String(process.pid), { flag: "wx" });
+      process.on("exit", () => fs.rmSync(file, { force: true }));
+      return true;
+    } catch (error) {
+      if (error.code !== "EEXIST") throw error;
+      if (alive(Number(fs.readFileSync(file, "utf8")))) return false;
+      fs.rmSync(file, { force: true }); // left behind by a launcher that was killed
+    }
+  }
+  return false;
+}
+
 async function choosePort(asked) {
   if (asked !== null) return (await isFree(Number(asked))) ? Number(asked) : fail(`port ${asked} is in use`);
-  for (let port = FIRST_PORT; port < FIRST_PORT + PORTS_TO_TRY; port++) if (await isFree(port)) return port;
+  for (let port = FIRST_PORT; port < FIRST_PORT + PORTS_TO_TRY; port++) if ((await isFree(port)) && claim(port)) return port;
   return fail(`no free port between ${FIRST_PORT} and ${FIRST_PORT + PORTS_TO_TRY - 1}; choose one with --ui-port`);
 }
 
