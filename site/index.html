@@ -88,26 +88,20 @@
       <button type="button" data-look="phosphor" aria-pressed="false">Green screen</button>
     </div>
     <label for="restyle-css">Added after <code>theme.css</code></label>
-    <textarea id="restyle-css" rows="10" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" wrap="off"></textarea>
+    <textarea id="restyle-css" rows="10" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" wrap="off" placeholder="/* your CSS */"></textarea>
   </div>
 </section>
 
 <!-- The looks: what each button puts in the box. data-mode is the page's light or dark, data-theme="off" its theme.css button. -->
-<script type="text/css" data-look="bundled" data-mode="light">/* Nothing is added: this is the bundled theme.css as it ships.
-   Type a rule here and the page takes it on as you type. */</script>
-<script type="text/css" data-look="dark" data-mode="dark">/* Nothing is added here either. theme.css has a second palette under
-   :root[data-theme="dark"], and the page's Light/dark button switches to it. */</script>
-<script type="text/css" data-look="plain" data-theme="off">/* theme.css is switched off with the page's own button, and nothing is
-   added. What is left is the app's layout and colours: real elements that
-   still look like a terminal. Anything typed here is the only styling. */</script>
-<script type="text/css" data-look="serif" data-mode="light">/* One rule. The app's colours and the theme's fonts are custom properties. */
-:root[data-mode] {
+<script type="text/css" data-look="bundled" data-mode="light"></script>
+<script type="text/css" data-look="dark" data-mode="dark"></script>
+<script type="text/css" data-look="plain" data-theme="off"></script>
+<script type="text/css" data-look="serif" data-mode="light">:root[data-mode] {
   --accent: #2f6db5; --bg: #f1f5fa; --fg: #17212f;
   --line: #c6d4e5; --c-240-240-240: #d9e6f6;
   --ui: "Iowan Old Style", Palatino, Georgia, serif;
 }</script>
-<script type="text/css" data-look="phosphor" data-mode="dark">/* A green-screen terminal: one palette, then a rule for each part. */
-:root[data-mode] {
+<script type="text/css" data-look="phosphor" data-mode="dark">:root[data-mode] {
   --bg: #06110b; --fg: #a9f0b9; --line: #1f5c39; --accent: #4dff88;
   --c-240-240-240: transparent;   /* behind what you typed */
   --c-171-43-63: #d9ff8a;         /* the app's red: "bypass permissions" */
