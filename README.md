@@ -42,6 +42,10 @@ It prints the page's address (`http://127.0.0.1:4777/`, or the next free port) a
 
 If a Claude Code update moves what the hook patches, `claude-restyle` says so and starts plain `claude` instead. If the update is merely newer than the last one this release was tested with, the page says so in its top bar and carries on.
 
+### Mac app
+
+There is also a Mac app for Apple silicon: [download the disk image](https://claude-code-restyle-downloads.s3.amazonaws.com/Claude-Code-Restyle-mac-arm64.dmg). It asks for a folder, runs Claude Code there and shows the session in a window of its own. File > New Window starts another session. It needs the same two things as the command, Claude Code and Node, and uses the same `~/.claude-restyle/theme.css`. Its source is in [`app/`](app/).
+
 ### Your own look
 
 The first run puts a copy of the bundled look at `~/.claude-restyle/theme.css`. That file is yours: saving it restyles open pages at once, and since Claude Code is the thing running, you can ask it to do the editing: "make ~/.claude-restyle/theme.css look like a paper notebook". A `logo.svg` in the same folder replaces the picture in the header. See [Styling](#styling) for what the file can reach.
@@ -114,3 +118,7 @@ The picture in the header is marked `data-logo`, and the bundled theme draws `lo
 - The agent view is switched off by the launcher (`CLAUDE_CODE_DISABLE_AGENT_VIEW=1`): it attaches the terminal to a background session drawn by another process, so the page would go blank.
 - The patched copies live in `~/.cache/claude-code-restyle/`, about 11 MB per Claude Code build; those of builds not started for two weeks are removed when a new one is written.
 - It depends on Claude Code internals (the host config shape, a few node field names, the prop names behind the section tags). A release that changes the anchors in `hook.js` needs them updated; one that renames props leaves sections untagged but still drawn.
+
+## License
+
+MIT. See [LICENSE](LICENSE).
