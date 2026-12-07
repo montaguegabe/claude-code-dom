@@ -700,7 +700,11 @@ stage.addEventListener("mousemove", (event) => {
 
 // ------------------------------------------------------------------ chrome
 
-let fitting = localStorage.getItem("restyle-fit") === "1" || new URLSearchParams(location.search).has("fit");
+// The desktop app opens the page with ?app. Its window is the only view of the
+// session, so the app is always laid out for that window and there is no switch.
+const address = new URLSearchParams(location.search);
+const onlyView = address.has("app");
+let fitting = onlyView || localStorage.getItem("restyle-fit") === "1" || address.has("fit");
 
 let sentSize = "";
 const bar = document.getElementById("bar");
@@ -739,6 +743,8 @@ function available(before, after, total) {
 function showFit() {
   document.getElementById("fit").setAttribute("aria-pressed", String(fitting));
 }
+
+document.getElementById("fit").hidden = onlyView;
 
 document.getElementById("fit").addEventListener("click", () => {
   fitting = !fitting;

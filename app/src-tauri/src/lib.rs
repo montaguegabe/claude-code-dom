@@ -117,7 +117,8 @@ async fn start_session(app: AppHandle, window: WebviewWindow, windows: State<'_,
                 let (app, label) = (told.clone(), label.clone());
                 std::thread::spawn(move || {
                     if answers(port, &app, &label) {
-                        show(&window, &format!("http://127.0.0.1:{port}/"));
+                        // ?app tells the page that this window is the only view of the session.
+                        show(&window, &format!("http://127.0.0.1:{port}/?app"));
                     }
                 });
             }

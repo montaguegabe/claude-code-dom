@@ -4,7 +4,7 @@ A desktop window for claude-code-restyle, built with [Tauri](https://tauri.app).
 
 1. A window opens on a start page (`ui/`), where you choose a folder.
 2. The app runs the launcher (`../bin/claude-restyle.js --ui-no-open`) in that folder, inside a pseudo-terminal nobody sees. Claude Code only starts its interface on a terminal, so it gets one; what it draws there is read and thrown away.
-3. The launcher prints the address of the page, and the app points the window at it. From there on the window shows the page Claude Code serves on `127.0.0.1`, the same one the browser would.
+3. The launcher prints the address of the page, and the app points the window at it. From there on the window shows the page Claude Code serves on `127.0.0.1`, the same one the browser would. The address ends in `?app`, which makes the page always lay Claude Code out for the window and leave out the `Fit window` button: there is no terminal on show to keep in step.
 4. When the session ends the window goes back to the start page. Closing the window stops Claude Code.
 
 The launcher, `hook.js` and `page/` are not copied into this folder: the build takes them from the repository root and puts them in the app's resources, so the app and the npm package always run the same code.
