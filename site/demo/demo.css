@@ -1,0 +1,8 @@
+/* The only styling the website adds to the page it plays the recording in.
+ * "Fit window" asks the app to lay itself out again, and a recording cannot
+ * answer, so that one button is left out. */
+#fit { display: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  #caret { animation: none; }
+}

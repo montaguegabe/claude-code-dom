@@ -1,6 +1,8 @@
 # claude-code-dom
 
-Claude Code, drawn as a web page. It runs the Claude Code CLI you already have and renders its React tree in a browser as real HTML elements, without modifying the binary. The terminal keeps working; the page is a second, live view of the same app that you can type, paste, scroll and click in, and restyle with one CSS file.
+The Claude Code CLI is the most capable coding agent I have used, and it looks like every other terminal app: one font, one size, tables drawn with box characters. claude-code-dom keeps that CLI and draws its interface a second time in a browser, as real HTML elements that one CSS file restyles.
+
+It runs the Claude Code you already have and renders its React tree in the page, without modifying the binary. The terminal keeps working; the page is a live view of the same app that you can type, paste, scroll and click in.
 
 This is an unofficial project. It is not affiliated with or endorsed by Anthropic.
 
@@ -60,6 +62,8 @@ With `--dom-host`, every request needs the secret token in the link that `claude
 In the page, `Fit window` (or `?fit` in the address) makes the app lay itself out for the browser window instead of the terminal, which garbles the terminal view until the browser disconnects.
 
 ## How it works
+
+[A three-minute video explains the mechanism](https://github.com/montaguegabe/claude-code-dom/releases/download/v0.1.0/claude-code-dom-explainer.mp4)
 
 Claude Code is a Bun standalone executable. Its terminal renderer (a fork of Ink) is bundled and minified into one of about 3,000 embedded JavaScript chunks, so there is no module to swap by name. Three facts make a swap possible anyway:
 

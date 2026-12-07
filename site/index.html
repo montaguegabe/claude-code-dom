@@ -3,22 +3,22 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>claude-code-dom: Claude Code as real HTML in your browser</title>
-<meta name="description" content="Run the Claude Code you already have and see its interface in a browser tab, drawn as real HTML. Type, click and scroll in either place, and restyle it with one CSS file.">
+<title>claude-code-dom: the Claude Code CLI, without the terminal look</title>
+<meta name="description" content="The Claude Code CLI is a terminal app, and it looks like one. claude-code-dom runs the CLI you already have and draws its interface in a browser tab as real HTML, which one CSS file restyles.">
 <meta name="color-scheme" content="light dark">
 <meta name="theme-color" content="#faf8f3" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#1c1b19" media="(prefers-color-scheme: dark)">
 <meta property="og:type" content="website">
 <meta property="og:title" content="claude-code-dom">
-<meta property="og:description" content="Claude Code, drawn in your browser as real HTML. Restyle it with one CSS file.">
+<meta property="og:description" content="The Claude Code CLI, drawn in your browser as real HTML. One CSS file restyles it.">
 <meta property="og:url" content="https://claude-code-dom.gabemontague.com/">
 <meta property="og:image" content="https://claude-code-dom.gabemontague.com/assets/og.png">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="canonical" href="https://claude-code-dom.gabemontague.com/">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="styles.css">
-<!-- A saved light or dark choice is applied before the first paint. -->
-<script>try { const saved = localStorage.getItem("ccdom-site-theme"); if (saved) document.documentElement.dataset.theme = saved; } catch {}</script>
+<!-- A saved light or dark choice is applied before the first paint. What needs the script is only shown with it. -->
+<script>document.documentElement.classList.add("js"); try { const saved = localStorage.getItem("ccdom-site-theme"); if (saved) document.documentElement.dataset.theme = saved; } catch {}</script>
 </head>
 <body>
 
@@ -30,6 +30,7 @@
     <a href="#theme">Theming</a>
     <a href="#install">Install</a>
     <a href="#limits">Limits</a>
+    <a href="docs/">Docs</a>
   </nav>
   <span class="bar-end">
     <a href="https://github.com/montaguegabe/claude-code-dom">GitHub</a>
@@ -40,10 +41,10 @@
 <main id="top">
 
 <section class="hero wrap">
-  <h1><span class="grid-type">Claude Code,</span> drawn in your browser as real HTML.</h1>
+  <h1><span class="grid-type">Claude Code CLI,</span> without the terminal look.</h1>
   <div class="hero-text">
-    <p class="lede">claude-code-dom starts the Claude Code you already have, with one extra script loaded. The script copies every change in the interface to a page on your own machine, and the page builds the same interface out of HTML elements.</p>
-    <p class="lede">Your terminal keeps working. The browser tab is a second live view: type, paste, click and scroll in it, and restyle it with one CSS file.</p>
+    <p class="lede">The Claude Code CLI is the most capable coding agent I have used, and it looks like every other terminal app: one font, one size, tables drawn with box characters. claude-code-dom keeps that CLI and draws its interface a second time in your browser, as real HTML that one CSS file restyles.</p>
+    <p class="lede">It starts the Claude Code you already have, with one extra script loaded. Your terminal keeps working, and you can type, paste, click and scroll in the browser tab as well.</p>
   </div>
   <div class="prompt-card">
     <div class="command">
@@ -55,24 +56,83 @@
 </section>
 
 <section class="replay wrap" aria-labelledby="replay-title">
-  <div class="replay-left">
-    <figure class="win term">
-      <figcaption class="winbar"><i></i><i></i><i></i><span>Terminal · claude · 96 × 30</span></figcaption>
-      <div class="term-screen" tabindex="0" aria-label="The terminal's text during the recorded session"><pre id="term" aria-hidden="true"></pre></div>
-    </figure>
-    <div class="replay-note">
-      <h2 id="replay-title">One session, recorded in both places</h2>
-      <p>A prompt is typed into the browser page and Claude Code answers. On the left is the text in the terminal. On the right is the page, filmed at the same moments. Neither is a mock-up. The script sent the page <span id="update-count">2,120</span> updates during this recording.</p>
-      <button id="replay-toggle" type="button" aria-pressed="false">Pause</button>
-    </div>
+  <div class="replay-head">
+    <h2 id="replay-title">One real session, played back here</h2>
+    <p>A prompt was typed into the browser page and Claude Code answered. On the left is the text the terminal showed. On the right, the page code that claude-code-dom serves is running in this page: it draws the session again from the <span id="update-count">2,110</span> updates the script sent, at the pace they arrived. Both sides come from one recording of a real session, so typing into the page does nothing here.</p>
   </div>
-  <figure class="win web">
-    <figcaption class="winbar"><i></i><i></i><i></i><span>Browser · 127.0.0.1:4779</span></figcaption>
-    <video id="replay" muted playsinline loop preload="metadata" poster="assets/session-end.webp" width="1080" height="1008" aria-label="The browser page during the same session">
-      <source src="assets/session.mp4" type="video/mp4">
-    </video>
+  <figure class="win term">
+    <figcaption class="winbar"><i></i><i></i><i></i><span>Terminal · claude · 96 × 30</span></figcaption>
+    <div class="term-screen" tabindex="0" aria-label="The terminal's text during the recorded session"><pre id="term" aria-hidden="true"></pre></div>
   </figure>
+  <figure class="win web">
+    <figcaption class="winbar"><i></i><i></i><i></i><span>Browser · the recording, drawn by the page's own code</span></figcaption>
+    <div class="demo-view" id="demo-view">
+      <noscript><img src="assets/session-end.webp" width="1350" height="1350" alt="The browser page at the end of the session: a message bubble, a tool call with its output, a reply with a table and a code block, and the prompt card at the bottom."></noscript>
+    </div>
+    <div class="demo-controls needs-js">
+      <button id="replay-toggle" type="button">Pause</button>
+      <button id="replay-restart" type="button">Restart</button>
+      <span class="demo-progress" aria-hidden="true"><i id="replay-progress"></i></span>
+      <span class="demo-label">A recording: typing does nothing</span>
+    </div>
+  </figure>
+  <div class="restyle needs-js" id="restyle">
+    <h3>Restyle it here</h3>
+    <p>The page in the recording is made of elements, so CSS restyles it. Choose a look or write your own. Whatever is in the box is applied to the page as you type.</p>
+    <div class="look-buttons" id="looks" role="group" aria-label="Looks">
+      <button type="button" data-look="bundled" aria-pressed="false">Bundled</button>
+      <button type="button" data-look="dark" aria-pressed="false">Bundled, dark</button>
+      <button type="button" data-look="plain" aria-pressed="false">theme.css off</button>
+      <button type="button" data-look="serif" aria-pressed="false">Blue serif</button>
+      <button type="button" data-look="phosphor" aria-pressed="false">Green screen</button>
+    </div>
+    <label for="restyle-css">Added after <code>theme.css</code></label>
+    <textarea id="restyle-css" rows="10" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" wrap="off"></textarea>
+  </div>
 </section>
+
+<!-- The looks: what each button puts in the box. data-mode is the page's light or dark, data-theme="off" its theme.css button. -->
+<script type="text/css" data-look="bundled" data-mode="light">/* Nothing is added: this is the bundled theme.css as it ships.
+   Type a rule here and the page takes it on as you type. */</script>
+<script type="text/css" data-look="dark" data-mode="dark">/* Nothing is added here either. theme.css has a second palette under
+   :root[data-theme="dark"], and the page's Light/dark button switches to it. */</script>
+<script type="text/css" data-look="plain" data-theme="off">/* theme.css is switched off with the page's own button, and nothing is
+   added. What is left is the app's layout and colours: real elements that
+   still look like a terminal. Anything typed here is the only styling. */</script>
+<script type="text/css" data-look="serif" data-mode="light">/* One rule. The app's colours and the theme's fonts are custom properties. */
+:root[data-mode] {
+  --accent: #2f6db5; --bg: #f1f5fa; --fg: #17212f;
+  --line: #c6d4e5; --c-240-240-240: #d9e6f6;
+  --ui: "Iowan Old Style", Palatino, Georgia, serif;
+}</script>
+<script type="text/css" data-look="phosphor" data-mode="dark">/* A green-screen terminal: one palette, then a rule for each part. */
+:root[data-mode] {
+  --bg: #06110b; --fg: #a9f0b9; --line: #1f5c39; --accent: #4dff88;
+  --c-240-240-240: transparent;   /* behind what you typed */
+  --c-171-43-63: #d9ff8a;         /* the app's red: "bypass permissions" */
+  --c-44-122-57: var(--accent);   /* its green: the dot on a tool call */
+  --a1: #d9ff8a; --a6: #7dffd0;   /* red and cyan in highlighted code */
+  --ui: var(--mono);
+}
+body {
+  background: var(--bg);
+  text-shadow: 0 0 7px color-mix(in srgb, var(--accent) 40%, transparent);
+}
+#stage *, #stage *::before { border-radius: 0 !important; }
+[data-kind="user"][data-part="text"] [data-bg] {
+  border: 1px dashed var(--accent); color: var(--accent);
+}
+[data-color="ansi256(105)"] {   /* inline code, in reverse video */
+  color: var(--bg) !important; background: var(--fg) !important;
+  text-shadow: none;
+}
+.md-table th {
+  text-transform: uppercase; letter-spacing: 0.1em; color: var(--accent);
+}
+[data-dock="prompt"] > .box {
+  border-color: var(--accent) !important;
+  box-shadow: 0 0 22px -8px var(--accent) !important;
+}</script>
 
 <section id="video" class="wrap section">
   <div class="section-head">
@@ -110,7 +170,7 @@
 { "op": "insert", "parent": 111, "child": 110, "before": null }
 { "op": "text", "id": 110,
   "text": "Run hello.py with python3. Then list its functions " }</code></pre>
-        <figcaption>Three of the updates from the session above, as the page received them: the prompt being typed.</figcaption>
+        <figcaption>Three of the updates in the recording above, as the page received them: the prompt being typed.</figcaption>
       </figure>
     </li>
     <li>
@@ -120,7 +180,7 @@
       </div>
       <pre class="code"><code>&lt;div class="box" data-id="168"
      data-kind="user" data-part="text" data-direction="row"&gt;
-&lt;div class="box" data-id="204" data-kind="assistant"
+&lt;div class="box" data-id="200" data-kind="assistant"
      data-part="tool_use" data-tool="Bash" data-direction="row"&gt;
 &lt;table class="md-table"&gt;</code></pre>
     </li>
@@ -138,15 +198,15 @@ paste      →  \x1b[200~ … \x1b[201~</code></pre>
 
 <section id="document" class="wrap section">
   <div class="section-head">
-    <h2>A document, not a grid of characters</h2>
+    <h2>The session as a document</h2>
     <p>A terminal app places everything on a grid of character cells. By default claude-code-dom shows the session as a document instead. It scrolls like any web page, the prompt stays at the bottom of the window, and a table in a reply is a real <code>&lt;table&gt;</code>.</p>
-    <p>Each part of the conversation is tagged with what it is, so a stylesheet can pick it out. Choose a selector to see what it matches in this screenshot.</p>
+    <p>Each part of the conversation is tagged with what it is, so a stylesheet can pick it out. Choose a selector to see what it matches in this picture of the finished session.</p>
   </div>
   <div class="parts">
     <figure class="win shot" id="shot">
       <figcaption class="winbar"><i></i><i></i><i></i><span>Browser · the default view</span></figcaption>
       <div class="shot-picture">
-        <img src="assets/session-end.webp" width="1350" height="1260" loading="lazy" alt="The browser page at the end of the session: a message bubble, a tool call with its output, a reply with a table and a code block, and the prompt card at the bottom.">
+        <img src="assets/session-end.webp" width="1350" height="1350" loading="lazy" alt="The browser page at the end of the session: a message bubble, a tool call with its output, a reply with a table and a code block, and the prompt card at the bottom.">
       </div>
     </figure>
     <ul class="selectors" id="selectors">
@@ -158,50 +218,24 @@ paste      →  \x1b[200~ … \x1b[201~</code></pre>
       <li><button type="button" data-part="prompt" aria-pressed="false"><code>[data-dock="prompt"]</code><span>The prompt area</span></button></li>
     </ul>
   </div>
-  <p class="aside">Prefer the terminal's exact layout? <code>claude-dom --dom-grid</code> mirrors the fullscreen terminal app cell for cell instead.</p>
+  <p class="aside">For the terminal's exact layout, <code>claude-dom --dom-grid</code> mirrors the fullscreen terminal app cell for cell instead.</p>
 </section>
 
 <section id="theme" class="wrap section">
   <div class="section-head">
-    <h2>Make it yours with one CSS file</h2>
-    <p>Because the page is made of real elements, ordinary CSS restyles it. Your styling lives in one file, and saving that file restyles every open page at once, with no reload.</p>
+    <h2>One CSS file sets the look</h2>
+    <p>The <a href="#restyle">box under the recording</a> is this in miniature. On your machine the styling lives in one file, and saving that file restyles every open page at once, with no reload.</p>
   </div>
   <div class="theming">
     <div class="theming-text">
       <p>The first run puts a copy of the bundled look at <code>~/.claude-dom/theme.css</code>. That file is yours, and updates never overwrite your changes. This prints its path:</p>
       <pre class="code"><code>claude-dom --dom-theme</code></pre>
-      <p>Edit it in any editor, or in none. Claude Code is the thing running in that tab, so you can ask it to edit the file and watch the page change:</p>
-      <p class="bubble">Edit ~/.claude-dom/theme.css. Make the accent blue and set the replies in a serif.</p>
       <p>Every colour the app uses is a CSS custom property. Claude Code draws its orange as <code>rgb(215,119,87)</code>, so setting <code>--c-215-119-87</code> replaces it everywhere.</p>
     </div>
-    <div class="looks">
-      <figure class="win">
-        <figcaption class="winbar"><i></i><i></i><i></i><span>Browser · one page, four looks</span></figcaption>
-        <div class="look-stack">
-          <img data-look="plain" src="assets/look-plain.webp" width="1400" height="1064" loading="lazy" alt="The page with theme.css switched off: monospace text on white, laid out as in the terminal.">
-          <img data-look="bundled" src="assets/look-bundled.webp" width="1400" height="1064" loading="lazy" alt="The page with the bundled theme: a message bubble, tool calls in cards, a rounded table, warm off-white background.">
-          <img data-look="dark" src="assets/look-dark.webp" width="1400" height="1064" loading="lazy" alt="The same page in the dark palette.">
-          <img data-look="restyled" src="assets/look-restyled.webp" width="1400" height="1064" loading="lazy" alt="The same page with a blue accent, a pale blue background and replies set in a serif.">
-        </div>
-      </figure>
-      <fieldset class="look-picker">
-        <legend>The same session, with</legend>
-        <label><input type="radio" name="look" value="plain"><img src="assets/look-plain.webp" width="1400" height="1064" loading="lazy" alt=""><span>theme.css off</span></label>
-        <label><input type="radio" name="look" value="bundled" checked><img src="assets/look-bundled.webp" width="1400" height="1064" loading="lazy" alt=""><span>the bundled theme</span></label>
-        <label><input type="radio" name="look" value="dark"><img src="assets/look-dark.webp" width="1400" height="1064" loading="lazy" alt=""><span>the page set to dark</span></label>
-        <label><input type="radio" name="look" value="restyled"><img src="assets/look-restyled.webp" width="1400" height="1064" loading="lazy" alt=""><span>one rule added</span></label>
-      </fieldset>
-      <div class="look-notes">
-        <p data-look="plain">With <code>theme.css</code> switched off, the page shows the app's own layout and colours. It is already real elements; it only looks like a terminal.</p>
-        <p data-look="bundled">The bundled <code>theme.css</code>: what you see when you first run it.</p>
-        <p data-look="dark">The bundled theme again, after the page's <b>Light/dark</b> button.</p>
-        <p data-look="restyled">The same open page, a moment after this rule was added to <code>theme.css</code> and saved:</p>
-        <pre class="code" data-look="restyled"><code>:root[data-mode] {
-  --accent: #2f6db5; --bg: #f1f5fa; --fg: #17212f;
-  --line: #c6d4e5; --c-240-240-240: #d9e6f6;
-  --ui: "Iowan Old Style", Palatino, Georgia, serif;
-}</code></pre>
-      </div>
+    <div class="theming-text">
+      <p>Edit the file in any editor, or have Claude Code do it. It is the thing running in that tab, so you can ask it to edit the file and watch the page change:</p>
+      <p class="bubble">Edit ~/.claude-dom/theme.css. Make the accent blue and set the replies in a serif.</p>
+      <p>The comments in the <a href="demo/theme.css">bundled file</a> list what a rule can select: each kind of message, tool calls and their output, the blocks of a reply, the prompt area.</p>
     </div>
   </div>
 </section>
@@ -209,7 +243,7 @@ paste      →  \x1b[200~ … \x1b[201~</code></pre>
 <section id="install" class="wrap section">
   <div class="section-head">
     <h2>Install and run</h2>
-    <p>You need Claude Code installed and signed in, and Node.js 18 or later. Then run it where you would run <code>claude</code>:</p>
+    <p>You need Claude Code installed and signed in, and Node.js 18 or later. Then run it where you would run <code>claude</code>. The <a href="docs/">documentation</a> covers every option, theming and how it works.</p>
   </div>
   <div class="install">
     <div class="install-ways">
@@ -243,10 +277,10 @@ paste      →  \x1b[200~ … \x1b[201~</code></pre>
     <h3>What it opens on your machine</h3>
     <p>The page is a keyboard into your Claude Code session, so it is kept to your own machine unless you decide otherwise.</p>
     <ul>
-      <li><b>One local port.</b> The page is served on <code>127.0.0.1</code> only, so other machines on your network cannot reach it.</li>
-      <li><b>One page allowed in.</b> The server checks the Origin and Host of every request and accepts only its own page, so another website open in your browser cannot connect to it.</li>
-      <li><b>Tunnels are opt-in.</b> To use the page from another device, run a tunnel yourself and allow its host name with <code>--dom-host</code>. The link then needs a secret token.</li>
-      <li><b>No changes to Claude Code.</b> The executable is never written to. Patched copies of some of its scripts, about 11 MB for each Claude Code version, are kept in <code>~/.cache/claude-code-dom</code> and used only when you start it through <code>claude-dom</code>.</li>
+      <li>The page is served on <code>127.0.0.1</code> only, so other machines on your network cannot reach it.</li>
+      <li>The server checks the Origin and Host of every request and accepts only its own page, so another website open in your browser cannot connect to it.</li>
+      <li>To use the page from another device, run a tunnel yourself and allow its host name with <code>--dom-host</code>. The link then needs a secret token.</li>
+      <li>The Claude Code executable is never written to. Patched copies of some of its scripts, about 11 MB for each Claude Code version, are kept in <code>~/.cache/claude-code-dom</code> and used only when you start it through <code>claude-dom</code>.</li>
     </ul>
   </div>
 </section>
@@ -254,7 +288,6 @@ paste      →  \x1b[200~ … \x1b[201~</code></pre>
 <section id="limits" class="wrap section">
   <div class="section-head">
     <h2>Limits</h2>
-    <p>What you should know before relying on it.</p>
   </div>
   <dl class="limits">
     <div><dt>Unofficial</dt><dd>claude-code-dom is not made by, affiliated with or endorsed by Anthropic.</dd></div>
@@ -269,7 +302,7 @@ paste      →  \x1b[200~ … \x1b[201~</code></pre>
 </main>
 
 <footer class="wrap">
-  <p><span class="mark">claude-code-<b>&lt;dom&gt;</b></span> is an independent open-source project by <a href="https://www.gabemontague.com/">Gabe Montague</a>, released under the MIT licence. The source is on <a href="https://github.com/montaguegabe/claude-code-dom">GitHub</a>.</p>
+  <p><span class="mark">claude-code-<b>&lt;dom&gt;</b></span> is an independent open-source project by <a href="https://www.gabemontague.com/">Gabe Montague</a>, released under the MIT licence. The source is on <a href="https://github.com/montaguegabe/claude-code-dom">GitHub</a> and the package on <a href="https://www.npmjs.com/package/claude-code-dom">npm</a>. Read the <a href="docs/">documentation</a>.</p>
   <p>It is not affiliated with, endorsed by or sponsored by Anthropic. Claude and Claude Code are trademarks of Anthropic, PBC.</p>
 </footer>
 

@@ -126,9 +126,19 @@ h1 {
 .winbar span { margin-left: 6px; overflow: hidden; text-overflow: ellipsis; }
 .win video, .win img { width: 100%; }
 
-/* ----------------------------------------------------------------- replay */
-.replay { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 22px; align-items: start; padding-bottom: 12px; }
-.replay-left { display: grid; gap: 22px; }
+/* ----------------------------------------------------------------- replay
+ * Left: the terminal, and under it the box that restyles the page. Right: the
+ * page itself. Every height here is fixed by the layout, so nothing moves
+ * while the session plays. */
+.replay {
+  display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-areas: "head head" "term web" "restyle web";
+  grid-template-rows: auto auto auto; gap: 22px; align-items: start; padding-bottom: 12px;
+}
+.replay-head { grid-area: head; display: grid; gap: 8px; max-width: 78ch; }
+.replay-head h2 { font-size: 1.18rem; line-height: 1.3; letter-spacing: -0.01em; }
+.replay-head p { font-size: 0.95rem; color: var(--muted); }
+#update-count { font-variant-numeric: tabular-nums; color: var(--fg); font-weight: 600; }
+.term { grid-area: term; }
 /* The terminal's 96 columns always fill the frame: the type is sized from the
    frame's width (0.6025em is the advance of the usual monospace faces). */
 .term-screen { --columns: 96; container-type: inline-size; padding: 10px 12px; background: var(--paper); color: var(--paper-ink); overflow: hidden; }
@@ -138,16 +148,55 @@ h1 {
 }
 #term .b { font-weight: 700; }
 #term .d { opacity: 0.55; }
-.replay-note { display: grid; gap: 10px; justify-items: start; max-width: 54ch; }
-.replay-note h2 { font-size: 1.18rem; line-height: 1.3; letter-spacing: -0.01em; }
-.replay-note p { font-size: 0.95rem; color: var(--muted); }
-#update-count { font-variant-numeric: tabular-nums; color: var(--fg); font-weight: 600; }
-#replay-toggle {
-  padding: 6px 14px; border-radius: 9px; border: 1px solid var(--line); background: none; font-size: 13px; color: var(--muted);
-  transition: background-color 0.15s, color 0.15s;
+
+/* The demo: the product's page in a frame of its own. A frame narrower than
+   the page can be laid out for shows it scaled down (--scale, from site.js). */
+.web {
+  grid-area: web; display: flex; flex-direction: column; background: var(--bg);
+  /* All of it fits under the bar at once, and it stays there while the column beside it scrolls. */
+  position: sticky; top: calc(var(--bar-h) + 16px); height: min(780px, 100svh - var(--bar-h) - 32px); min-height: 380px;
 }
-#replay-toggle:hover { background: color-mix(in srgb, var(--fg) 7%, transparent); color: var(--fg); }
-.web video { aspect-ratio: 15 / 14; background: var(--paper); }
+.demo-view { flex: 1 1 0; min-height: 0; position: relative; overflow: hidden; }
+.demo-view iframe {
+  position: absolute; top: 0; left: 0; border: 0; visibility: hidden;
+  width: calc(100% / var(--scale, 1)); height: calc(100% / var(--scale, 1));
+  transform: scale(var(--scale, 1)); transform-origin: 0 0;
+}
+.demo-view.ready iframe { visibility: visible; }
+.demo-view img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: top left; }
+.demo-controls {
+  display: flex; align-items: center; flex-wrap: wrap; gap: 8px 10px; padding: 8px 11px;
+  font-size: 12.5px; line-height: 1.3; color: var(--muted);
+  background: color-mix(in srgb, var(--fg) 5%, var(--bg)); border-top: 1px solid var(--line);
+}
+.demo-controls button {
+  min-width: 5.2em; padding: 5px 12px; border-radius: 8px; border: 1px solid var(--line); background: var(--bg); font-size: 12.5px;
+  transition: border-color 0.15s;
+}
+.demo-controls button:hover { border-color: color-mix(in srgb, var(--accent) 45%, var(--line)); }
+.demo-progress { flex: 1; min-width: 48px; height: 3px; border-radius: 2px; overflow: hidden; background: color-mix(in srgb, var(--fg) 12%, transparent); }
+.demo-progress i { display: block; height: 100%; background: var(--accent); transform: scaleX(0); transform-origin: 0 50%; }
+
+/* The box that restyles it. */
+.restyle { grid-area: restyle; display: grid; gap: 10px; scroll-margin-top: calc(var(--bar-h) + 20px); }
+.restyle > p { font-size: 0.95rem; color: var(--muted); }
+.look-buttons { display: flex; flex-wrap: wrap; gap: 6px; }
+.look-buttons button {
+  padding: 6px 13px; border-radius: 9px; border: 1px solid var(--line); background: none; font-size: 13px; color: var(--muted);
+  transition: background-color 0.15s, border-color 0.15s, color 0.15s;
+}
+.look-buttons button:hover { background: var(--tint); color: var(--fg); }
+.look-buttons button[aria-pressed="true"] { background: color-mix(in srgb, var(--accent) 10%, var(--bg)); border-color: color-mix(in srgb, var(--accent) 30%, transparent); color: var(--accent-ink); }
+.restyle label { font-size: 12.5px; color: var(--muted); }
+#restyle-css {
+  display: block; width: 100%; margin: 0; padding: 12px 16px; resize: vertical; min-height: 5em;
+  border: 1px solid var(--line); border-radius: 12px; background: var(--tint); color: var(--fg);
+  font: 12.5px/1.65 var(--mono); font-variant-ligatures: none; tab-size: 2; white-space: pre; overflow: auto;
+}
+#restyle-css:focus-visible { outline-offset: 0; border-radius: 12px; }
+
+/* What only works with the script is not offered without it. */
+:root:not(.js) .needs-js { display: none; }
 
 /* --------------------------------------------------------------- sections */
 .section { padding-block: clamp(56px, 9vw, 104px) 0; display: grid; gap: 30px; }
@@ -202,32 +251,10 @@ pre.code {
 .selectors button[aria-pressed="true"] code { color: var(--accent-ink); }
 
 /* Theming */
-.theming { display: grid; grid-template-columns: minmax(0, 0.8fr) minmax(0, 1fr); gap: 36px; align-items: start; }
+.theming { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 36px; align-items: start; }
 .theming-text { display: grid; gap: 14px; }
 .theming-text > p:not(.bubble) { color: var(--muted); }
 .bubble { justify-self: start; padding: 12px 18px; border-radius: 18px; background: var(--bubble); font-size: 15px; line-height: 1.55; }
-.looks { display: grid; gap: 14px; min-width: 0; }
-.look-stack { display: grid; background: var(--paper); }
-.look-stack img { grid-area: 1 / 1; opacity: 0; transition: opacity 0.25s; }
-.look-picker { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
-.look-picker legend { grid-column: 1 / -1; padding: 0; margin-bottom: 8px; font-size: 13px; color: var(--muted); }
-.look-picker label { display: grid; gap: 6px; cursor: pointer; font-size: 12.5px; line-height: 1.3; color: var(--muted); position: relative; }
-.look-picker input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }
-.look-picker img { width: 100%; aspect-ratio: 16 / 10; object-fit: cover; object-position: top left; border-radius: 8px; border: 1px solid var(--line); transition: box-shadow 0.15s, border-color 0.15s; }
-.look-picker label:hover img { border-color: color-mix(in srgb, var(--accent) 45%, var(--line)); }
-.look-picker input:checked ~ img { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent); }
-.look-picker input:checked ~ span { color: var(--fg); font-weight: 600; }
-.look-picker input:focus-visible ~ img { outline: 2px solid var(--accent); outline-offset: 3px; }
-.look-notes { display: grid; gap: 10px; font-size: 14px; color: var(--muted); min-height: 3.2em; align-content: start; }
-.look-notes [data-look] { display: none; }
-.looks:has(input[value="plain"]:checked) .look-stack [data-look="plain"],
-.looks:has(input[value="bundled"]:checked) .look-stack [data-look="bundled"],
-.looks:has(input[value="dark"]:checked) .look-stack [data-look="dark"],
-.looks:has(input[value="restyled"]:checked) .look-stack [data-look="restyled"] { opacity: 1; }
-.looks:has(input[value="plain"]:checked) .look-notes [data-look="plain"],
-.looks:has(input[value="bundled"]:checked) .look-notes [data-look="bundled"],
-.looks:has(input[value="dark"]:checked) .look-notes [data-look="dark"],
-.looks:has(input[value="restyled"]:checked) .look-notes [data-look="restyled"] { display: block; }
 
 /* Install */
 .install { display: grid; grid-template-columns: minmax(0, 0.8fr) minmax(0, 1fr); gap: 36px; align-items: start; }
@@ -260,12 +287,33 @@ footer p { max-width: 78ch; }
 footer .mark { font-size: 13px; }
 
 /* ------------------------------------------------------------ narrow pages */
+/* The documentation: the README as a page (docs/write.mjs). */
+.docs { display: grid; grid-template-columns: 200px minmax(0, 76ch); gap: 48px; align-items: start; padding-block: clamp(36px, 6vw, 64px) 0; }
+.docs-contents { position: sticky; top: calc(var(--bar-h) + 24px); display: grid; gap: 6px; font-size: 13.5px; }
+.docs-contents a { color: var(--muted); text-decoration: none; }
+.docs-contents a:hover { color: var(--fg); }
+.docs-text { display: grid; gap: 16px; min-width: 0; }
+.docs-text h1 { font-size: clamp(1.9rem, 4vw, 2.6rem); max-width: none; }
+.docs-text h2 { margin-top: 36px; padding-top: 28px; border-top: 1px solid var(--line); font-size: 1.5rem; line-height: 1.2; letter-spacing: -0.02em; scroll-margin-top: calc(var(--bar-h) + 8px); }
+.docs-text h3 { margin-top: 14px; scroll-margin-top: calc(var(--bar-h) + 16px); }
+.docs-text :is(ul, ol) { display: grid; gap: 10px; padding-left: 1.3em; }
+.docs-text ul { list-style: disc; }
+.docs-text ol { list-style: decimal; }
+.docs-text :not(pre) > code { white-space: normal; overflow-wrap: anywhere; }
+
+@media (max-width: 960px) {
+  /* One column. The page gets a height of its own that leaves some of this
+     page around it, so there is always somewhere to scroll past it. */
+  .replay { grid-template-columns: minmax(0, 1fr); grid-template-areas: "head" "term" "web" "restyle"; gap: 18px; }
+  .web { position: static; height: auto; min-height: 0; }
+  .demo-view { flex: none; height: min(600px, 66svh); }
+}
 @media (max-width: 860px) {
   #bar nav { display: none; }
-  .replay, .parts, .theming, .install { grid-template-columns: minmax(0, 1fr); }
-  .replay { gap: 18px; }
-  .replay-left { display: contents; }
-  .replay-note { order: 3; }
+  .parts, .theming, .install, .docs { grid-template-columns: minmax(0, 1fr); }
+  .docs { gap: 24px; }
+  .docs-contents { position: static; grid-template-columns: repeat(2, minmax(0, 1fr)); padding: 14px 16px; border: 1px solid var(--line); border-radius: var(--radius); }
+  .docs-contents b { grid-column: 1 / -1; }
   .steps li { grid-template-columns: 1.6rem minmax(0, 1fr); }
   .steps li > :not(.step-text) { grid-column: 2; }
   .safety ul { grid-template-columns: minmax(0, 1fr); }
@@ -276,7 +324,8 @@ footer .mark { font-size: 13px; }
   .term-screen { overflow-x: auto; }
   #term { font-size: calc(100cqw / 64 / 0.6025); width: max-content; overflow: visible; }
   :not(pre) > code { white-space: normal; overflow-wrap: anywhere; }
-  .look-picker { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .demo-label { flex-basis: 100%; }
+  #restyle-css { font-size: 16px; line-height: 1.5; } /* smaller type makes a phone zoom in on the box */
   /* The options table: each option above what it does. */
   .md-table thead { display: none; }
   .md-table :is(tr, td) { display: block; }

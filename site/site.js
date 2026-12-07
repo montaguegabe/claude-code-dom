@@ -2,14 +2,28 @@
 
 // ------------------------------------------------------------ light and dark
 
-// The page follows the system until the button is used; after that the choice
-// is kept (index.html applies it before the first paint).
-document.getElementById("theme-toggle").addEventListener("click", () => {
-  const root = document.documentElement;
-  const dark = root.dataset.theme ? root.dataset.theme === "dark" : matchMedia("(prefers-color-scheme: dark)").matches;
-  root.dataset.theme = dark ? "light" : "dark";
-  try { localStorage.setItem("ccdom-site-theme", root.dataset.theme); } catch {}
-});
+// The page follows the system until a choice is made; after that the choice is
+// kept (index.html applies it before the first paint). The demo is the product's
+// page, which keeps its own choice under ccdom-theme in the same storage, so it
+// is told every time: the two are always in the same mode.
+const root = document.documentElement;
+const systemDark = matchMedia("(prefers-color-scheme: dark)");
+const mode = () => root.dataset.theme || (systemDark.matches ? "dark" : "light");
+const keep = (name, value) => { try { localStorage.setItem(name, value); } catch {} };
+let demo = null; // the demo's window, once its recording is ready
+
+function showMode() {
+  keep("ccdom-theme", mode());
+  if (demo) demo.document.documentElement.dataset.theme = mode();
+}
+function chooseMode(next) {
+  root.dataset.theme = next;
+  keep("ccdom-site-theme", next);
+  showMode();
+  showLook();
+}
+document.getElementById("theme-toggle").addEventListener("click", () => chooseMode(mode() === "dark" ? "light" : "dark"));
+systemDark.addEventListener("change", () => { showMode(); showLook(); });
 
 // ------------------------------------------------------------------ copying
 
@@ -23,59 +37,135 @@ for (const button of document.querySelectorAll("button[data-copy]")) {
 
 // -------------------------------------------------------- the recorded session
 
-// assets/session.json holds the terminal's text at every frame of the film of
-// the page (assets/session.mp4), so the two are shown at the same moments.
-const film = document.getElementById("replay");
+// One clock, in seconds from the start of the recording, drives both sides.
+// assets/session.json holds the terminal's text at each moment. The demo is the
+// product's page in a frame, fed the updates that had arrived by the same
+// moment (demo/replay.js).
 const terminal = document.getElementById("term");
+const view = document.getElementById("demo-view");
 const toggle = document.getElementById("replay-toggle");
+const progress = document.getElementById("replay-progress");
 const stillOnly = matchMedia("(prefers-reduced-motion: reduce)").matches;
-let stopped = stillOnly; // paused by the reader, as opposed to by scrolling away
+const REST = 3.5;        // seconds the finished session stays before it starts again
+const PAGE_WIDTH = 700;  // the page is laid out for at least this width: a narrower frame shows it scaled down,
+const SMALLEST = 0.77;   // but never by more than this, so its text stays readable on a phone
+const GIVE_UP = 8000;    // milliseconds to wait for the demo before showing a picture instead
 
-function showSession(session) {
+// The frame is made here, so that without the script there is a picture in its place.
+function loadDemo() {
+  const frame = document.createElement("iframe");
+  frame.src = "demo/";
+  frame.title = "The browser page, playing the recorded session";
+  new ResizeObserver(([entry]) => view.style.setProperty("--scale", Math.min(1, Math.max(SMALLEST, entry.contentRect.width / PAGE_WIDTH)))).observe(view);
+  showMode(); // before the page reads its mode
+  const ready = new Promise((resolve, reject) => {
+    frame.addEventListener("load", () => (frame.contentWindow.replay ? frame.contentWindow.replay.ready.then(resolve, reject) : reject(new Error("The demo did not start"))));
+    setTimeout(() => reject(new Error("The demo took too long")), GIVE_UP);
+  });
+  view.append(frame);
+  return ready.then(({ duration }) => ({ window: frame.contentWindow, duration }));
+}
+
+function playSession(session, page) {
+  demo = page.window;
+  const { replay } = demo;
   const lastFrame = session.frames.length - 1;
-  let shown = -1;
-  const show = (frame) => {
-    if (frame === shown) return;
-    shown = frame;
-    terminal.innerHTML = session.texts[session.frames[frame]];
-  };
-  const frameAt = (time) => {
+  let time = 0;            // where the clock is
+  let wanted = !stillOnly; // the reader has not paused it
+  let onScreen = false;
+  let running = false, before = 0, shown = -1;
+
+  const draw = () => {
+    const at = Math.min(time, session.duration);
     let low = 0, high = lastFrame;
     while (low < high) {
       const middle = (low + high + 1) >> 1;
-      if (session.times[middle] <= time) low = middle; else high = middle - 1;
+      if (session.times[middle] <= at) low = middle; else high = middle - 1;
     }
-    return low;
+    if (low !== shown) terminal.innerHTML = session.texts[session.frames[(shown = low)]];
+    replay.show(at);
+    progress.style.transform = `scaleX(${at / session.duration})`;
   };
-  // Before the film has played, both sides rest on the finished session.
-  const follow = () => {
-    show(film.played.length === 0 ? lastFrame : frameAt(film.currentTime));
-    if (!film.paused) requestAnimationFrame(follow);
+  const restart = () => { time = 0; replay.restart(); };
+  const tick = (now) => {
+    if (!running) return;
+    // A tab left in the background comes back to where it was, not to the end.
+    time += Math.min(0.1, (now - before) / 1000);
+    before = now;
+    if (time >= session.duration + REST) restart();
+    draw();
+    requestAnimationFrame(tick);
   };
-  film.addEventListener("play", follow);
-  film.addEventListener("seeked", follow);
-  follow();
-  document.getElementById("update-count").textContent = session.updates.toLocaleString("en-US");
-  pointOutParts(session.parts);
+  const update = () => {
+    toggle.textContent = wanted ? "Pause" : "Play";
+    if (running === (wanted && onScreen)) return;
+    running = !running;
+    if (running) { before = performance.now(); requestAnimationFrame(tick); }
+  };
+
+  toggle.addEventListener("click", () => {
+    wanted = !wanted;
+    if (wanted && time >= session.duration) restart();
+    update();
+  });
+  document.getElementById("replay-restart").addEventListener("click", () => {
+    restart();
+    draw();
+    wanted = true;
+    update();
+  });
+  // It plays while it is on screen.
+  new IntersectionObserver(([entry]) => { onScreen = entry.isIntersecting; update(); }, { threshold: 0.35 }).observe(view);
+
+  // With motion turned down, both sides rest on the finished session until Play is pressed.
+  if (stillOnly) time = session.duration;
+  draw();
+  update();
+
+  // The page's own Light/dark button changes this page with it.
+  demo.document.getElementById("theme").addEventListener("click", () => chooseMode(demo.document.documentElement.dataset.theme));
+  demo.document.getElementById("styled").addEventListener("click", showLook);
+  // The box may have been typed in while the demo was loading.
+  replay.restyle(box.value);
+  view.classList.add("ready");
+  showLook();
 }
 
-function label() {
-  toggle.textContent = film.paused ? "Play" : "Pause";
-  toggle.setAttribute("aria-pressed", String(film.paused));
+// ------------------------------------------------------------- restyling it
+
+// Each look is the CSS its button puts in the box, with the two things the
+// page's own buttons decide: light or dark, and theme.css on or off. The box is
+// applied to the demo after theme.css, on every keystroke.
+const box = document.getElementById("restyle-css");
+const lookButtons = [...document.querySelectorAll("#looks button")];
+const looks = new Map([...document.querySelectorAll("script[data-look]")].map((source) =>
+  [source.dataset.look, { css: source.textContent.trim(), mode: source.dataset.mode, themed: source.dataset.theme !== "off" }]));
+
+// The button whose look is what the page shows now, if any.
+function showLook() {
+  if (!demo) return;
+  for (const button of lookButtons) {
+    const look = looks.get(button.dataset.look);
+    const on = box.value.trim() === look.css && demo.replay.themed === look.themed && (!look.mode || look.mode === mode());
+    button.setAttribute("aria-pressed", String(on));
+  }
 }
-film.addEventListener("play", label);
-film.addEventListener("pause", label);
-toggle.addEventListener("click", () => {
-  stopped = !film.paused;
-  if (film.paused) film.play(); else film.pause();
+for (const button of lookButtons) {
+  button.addEventListener("click", () => {
+    if (!demo) return;
+    const look = looks.get(button.dataset.look);
+    box.value = look.css;
+    demo.replay.restyle(look.css, look.themed);
+    if (look.mode && look.mode !== mode()) chooseMode(look.mode);
+    showLook();
+  });
+}
+box.addEventListener("input", () => {
+  if (!demo) return;
+  demo.replay.restyle(box.value);
+  showLook();
 });
-label();
-
-// It plays while it is on screen.
-new IntersectionObserver(([entry]) => {
-  if (entry.isIntersecting && !stopped) film.play().catch(() => {});
-  else if (!entry.isIntersecting) film.pause();
-}, { threshold: 0.35 }).observe(film);
+box.value = looks.get(mode() === "dark" ? "dark" : "bundled").css;
 
 // ------------------------------------------- selectors on the real screenshot
 
@@ -103,4 +193,16 @@ function pointOutParts(parts) {
   choose(buttons.find((button) => button.getAttribute("aria-pressed") === "true").dataset.part);
 }
 
-fetch("assets/session.json").then((response) => response.json()).then(showSession);
+// ----------------------------------------------------------------- starting
+
+fetch("assets/session.json").then((response) => response.json()).then((session) => {
+  pointOutParts(session.parts);
+  document.getElementById("update-count").textContent = session.updates.toLocaleString("en-US");
+  terminal.innerHTML = session.texts[session.frames.at(-1)];
+  loadDemo().then((page) => playSession(session, page), (error) => {
+    // No demo (storage is blocked, say): the page is as it would be without the script.
+    console.warn(error);
+    root.classList.remove("js");
+    view.innerHTML = view.querySelector("noscript").textContent;
+  });
+});
