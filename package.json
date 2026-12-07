@@ -19,6 +19,9 @@
     "type": "git",
     "url": "git+https://github.com/montaguegabe/claude-code-dom.git"
   },
+  "homepage": "https://github.com/montaguegabe/claude-code-dom#readme",
+  "bugs": "https://github.com/montaguegabe/claude-code-dom/issues",
+  "author": "Gabe Montague",
   "keywords": [
     "claude",
     "claude-code",
