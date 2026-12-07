@@ -82,7 +82,7 @@ function shell(home, body, contents) {
   change(/<nav aria-label="Sections">[\s\S]*?<\/nav>/, (nav) => nav.replace(/href="#/g, 'href="../#'));
   change(/href="docs\/"/g, 'href="./"');
   change(/<a class="mark" href="#top"/, '<a class="mark" href="../"');
-  change(/\s*<button id="theme-toggle"[^>]*>[^<]*<\/button>/, "");
+  change(/\s*<button id="theme-toggle"[\s\S]*?<\/button>/, "");
   change(/<script src="site\.js" defer><\/script>\n/, "");
   return html;
 }
