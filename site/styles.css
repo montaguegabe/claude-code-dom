@@ -323,7 +323,6 @@ footer .mark { font-size: 13px; }
   .term-screen { overflow-x: auto; }
   #term { font-size: calc(100cqw / 64 / 0.6025); width: max-content; overflow: visible; }
   :not(pre) > code { white-space: normal; overflow-wrap: anywhere; }
-  .demo-label { flex-basis: 100%; }
   #restyle-css { font-size: 16px; line-height: 1.5; } /* smaller type makes a phone zoom in on the box */
   /* The options table: each option above what it does. */
   .md-table thead { display: none; }
