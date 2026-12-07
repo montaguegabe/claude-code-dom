@@ -15,7 +15,7 @@ node tools/preview.mjs     # http://127.0.0.1:4785/
 
 ## Deploying
 
-The site is published on GitHub Pages from this repository's `gh-pages` branch, at `https://projections.gabemontague.com/claude-code-restyle/` (the address GitHub gives a project page of this account). After `node assemble.mjs`, `tools/publish-pages.sh` pushes `dist/` there as a single commit. The address is written three times in the head of `index.html`, for the canonical link and the share picture; change it there if the site moves.
+The site is published on GitHub Pages from this repository's `gh-pages` branch, at `https://claude-code-restyle.gabemontague.com/`. That name is a CNAME record pointing at `montaguegabe.github.io`. After `node assemble.mjs`, `tools/publish-pages.sh claude-code-restyle.gabemontague.com` pushes `dist/` there as a single commit; the host name must be given every time, or the site drops it. The address is written three times in the head of `index.html`, for the canonical link and the share picture; change it there if the site moves.
 
 `wrangler.jsonc` describes the same site for Cloudflare Workers static assets under a host name of its own. `npx wrangler deploy` would upload `dist/` and create that host name's DNS record; it needs a Cloudflare token with Workers and DNS rights.
 
