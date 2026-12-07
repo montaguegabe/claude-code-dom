@@ -56,7 +56,7 @@ p { text-wrap: pretty; }
 a { color: var(--accent-ink); text-decoration-color: color-mix(in srgb, currentColor 40%, transparent); text-underline-offset: 3px; }
 a:hover { text-decoration-color: currentColor; }
 code, pre { font-family: var(--mono); font-variant-ligatures: none; }
-:not(pre) > code { font-size: 0.88em; padding: 1px 5px; border-radius: 5px; background: var(--tint); overflow-wrap: anywhere; }
+:not(pre) > code { font-size: 0.88em; padding: 1px 5px; border-radius: 5px; background: var(--tint); white-space: nowrap; }
 b { font-weight: 600; }
 ::selection { background: color-mix(in srgb, var(--accent) 28%, transparent); }
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 6px; }
@@ -244,6 +244,7 @@ pre.code {
 .md-table td:first-child code { padding: 0; background: none; color: var(--accent-ink); }
 .md-table td + td { color: var(--muted); }
 .safety { display: grid; gap: 14px; padding-top: 14px; }
+.safety > p { color: var(--muted); max-width: 66ch; }
 .safety ul { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px 36px; }
 .safety li { font-size: 0.95rem; color: var(--muted); max-width: 58ch; }
 .safety li b { color: var(--fg); }
@@ -274,6 +275,7 @@ footer .mark { font-size: 13px; }
   /* 96 columns would be too small to read: show the first 64 and let the rest scroll. */
   .term-screen { overflow-x: auto; }
   #term { font-size: calc(100cqw / 64 / 0.6025); width: max-content; overflow: visible; }
+  :not(pre) > code { white-space: normal; overflow-wrap: anywhere; }
   .look-picker { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   /* The options table: each option above what it does. */
   .md-table thead { display: none; }

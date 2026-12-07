@@ -13,6 +13,10 @@ node tools/preview.mjs     # http://127.0.0.1:4785/
 
 `tools/preview.mjs` serves `dist/` on `127.0.0.1` only. `node tools/shoot.mjs` screenshots the served page at desktop and phone widths, light and dark, into `dist/.shots/`; it uses the explainer's headless browser, so run `npm install` in `../explainer` once.
 
+## Deploying
+
+`wrangler.jsonc` describes the site for Cloudflare Workers static assets. After `node assemble.mjs`, `npx wrangler deploy` uploads `dist/` and attaches the host name in `routes`. The first run creates that host name's DNS record, so run it only when the site is meant to go live.
+
 ## Where the pictures come from
 
 Everything in `assets/` is derived from the explainer's footage of one real session (`../explainer/build/footage/`), by `tools/make-assets.mjs`:

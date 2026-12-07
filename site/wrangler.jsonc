@@ -1,0 +1,10 @@
+// The site as Cloudflare Workers static assets: files only, no script.
+// `npx wrangler deploy` uploads dist/ (run `node assemble.mjs` first) and
+// attaches the host name below, creating its DNS record and certificate in the
+// zone. Nothing here takes effect until that command is run.
+{
+  "name": "claude-code-dom-site",
+  "compatibility_date": "2026-12-01",
+  "assets": { "directory": "./dist" },
+  "routes": [{ "pattern": "claude-code-dom.gabemontague.com", "custom_domain": true }]
+}

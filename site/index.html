@@ -50,7 +50,7 @@
       <code id="run-command"><span class="sigil" aria-hidden="true">$</span> npx claude-code-dom</code>
       <button class="copy" type="button" data-copy="npx claude-code-dom">Copy</button>
     </div>
-    <p class="status">Runs the Claude Code that is installed and signed in on your Mac. Nothing of Claude Code is redistributed.</p>
+    <p class="status">Runs the Claude Code that is installed and signed in on your machine. Nothing of Claude Code is redistributed.</p>
   </div>
 </section>
 
@@ -168,9 +168,9 @@ paste      →  \x1b[200~ … \x1b[201~</code></pre>
   </div>
   <div class="theming">
     <div class="theming-text">
+      <p>The first run puts a copy of the bundled look at <code>~/.claude-dom/theme.css</code>. That file is yours, and updates never overwrite your changes. This prints its path:</p>
       <pre class="code"><code>claude-dom --dom-theme</code></pre>
-      <p>This creates <code>~/.claude-dom/theme.css</code>, a copy of the bundled look, and prints its path. Edit it in any editor.</p>
-      <p>Or do not open an editor at all. Claude Code is the thing running in that tab, so you can ask it to edit the file and watch the page change:</p>
+      <p>Edit it in any editor, or in none. Claude Code is the thing running in that tab, so you can ask it to edit the file and watch the page change:</p>
       <p class="bubble">Edit ~/.claude-dom/theme.css. Make the accent blue and set the replies in a serif.</p>
       <p>Every colour the app uses is a CSS custom property. Claude Code draws its orange as <code>rgb(215,119,87)</code>, so setting <code>--c-215-119-87</code> replaces it everywhere.</p>
     </div>
@@ -230,10 +230,10 @@ paste      →  \x1b[200~ … \x1b[201~</code></pre>
         <tbody>
           <tr><td><code>claude-dom --continue</code></td><td>Every argument that does not start with <code>--dom-</code> is passed to <code>claude</code> unchanged.</td></tr>
           <tr><td><code>--dom-grid</code></td><td>Mirror the fullscreen terminal app cell for cell, instead of the document view.</td></tr>
-          <tr><td><code>--dom-theme</code></td><td>Create <code>~/.claude-dom/theme.css</code> if it is missing, print its path and exit.</td></tr>
+          <tr><td><code>--dom-theme</code></td><td>Print the path of your theme file, <code>~/.claude-dom/theme.css</code>, and exit.</td></tr>
           <tr><td><code>--dom-port &lt;n&gt;</code></td><td>Serve the page on this port. The default is the first free one from 4777.</td></tr>
           <tr><td><code>--dom-host &lt;name&gt;</code></td><td>Also accept the page through this host name, for a tunnel you run yourself. The link then carries a secret token.</td></tr>
-          <tr><td><code>--dom-no-open</code></td><td>Do not open the page in a browser.</td></tr>
+          <tr><td><code>--dom-no-open</code></td><td>Do not open the page in a browser. It is also left closed when you are signed in over SSH.</td></tr>
         </tbody>
       </table>
     </div>
@@ -241,11 +241,12 @@ paste      →  \x1b[200~ … \x1b[201~</code></pre>
 
   <div class="safety">
     <h3>What it opens on your machine</h3>
+    <p>The page is a keyboard into your Claude Code session, so it is kept to your own machine unless you decide otherwise.</p>
     <ul>
       <li><b>One local port.</b> The page is served on <code>127.0.0.1</code> only, so other machines on your network cannot reach it.</li>
       <li><b>One page allowed in.</b> The server checks the Origin and Host of every request and accepts only its own page, so another website open in your browser cannot connect to it.</li>
       <li><b>Tunnels are opt-in.</b> To use the page from another device, run a tunnel yourself and allow its host name with <code>--dom-host</code>. The link then needs a secret token.</li>
-      <li><b>No changes to Claude Code.</b> The executable is never written to. Patched copies of some of its scripts are kept in <code>~/.cache/claude-code-dom</code> and used only when you start it through <code>claude-dom</code>.</li>
+      <li><b>No changes to Claude Code.</b> The executable is never written to. Patched copies of some of its scripts, about 11 MB for each Claude Code version, are kept in <code>~/.cache/claude-code-dom</code> and used only when you start it through <code>claude-dom</code>.</li>
     </ul>
   </div>
 </section>
@@ -257,9 +258,9 @@ paste      →  \x1b[200~ … \x1b[201~</code></pre>
   </div>
   <dl class="limits">
     <div><dt>Unofficial</dt><dd>claude-code-dom is not made by, affiliated with or endorsed by Anthropic.</dd></div>
-    <div><dt>A Claude Code update can break it</dt><dd>It depends on Claude Code's internals. A new Claude Code release can stop it working until claude-code-dom is updated. When it cannot find what it needs, it says so and starts plain <code>claude</code> instead.</dd></div>
-    <div><dt>macOS for now</dt><dd>It is tested on macOS. Linux is untested. Windows is not supported yet.</dd></div>
-    <div><dt>Native install only</dt><dd>It needs the native Claude Code install, the one that is a single executable.</dd></div>
+    <div><dt>A Claude Code update can break it</dt><dd>It depends on Claude Code's internals. A new Claude Code release can stop it working until claude-code-dom is updated. When it cannot find what it needs, it says so and starts plain <code>claude</code> instead. When Claude Code is only newer than the last version tested, the page says so in its top bar and carries on.</dd></div>
+    <div><dt>macOS first</dt><dd>Day-to-day use has only been on macOS. On Linux it has been checked only as far as starting and drawing the first screens. Windows is not supported yet.</dd></div>
+    <div><dt>Native install only</dt><dd>It needs the native Claude Code install, the one that is a single executable. The older npm install runs on Node and cannot be hooked.</dd></div>
     <div><dt>Long sessions make long pages</dt><dd>In the document view, old messages stay on the page, so a very long session means a very large page.</dd></div>
     <div><dt>Not identical to the terminal</dt><dd>Text wraps by the browser's rules, so a long line can break in a different place. While the document view is on, the terminal shows Claude Code's classic, non-fullscreen interface. Typing through an input method editor (IME) is not handled.</dd></div>
   </dl>
