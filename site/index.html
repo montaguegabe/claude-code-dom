@@ -58,7 +58,7 @@
 <section class="replay wrap" aria-labelledby="replay-title">
   <div class="replay-head">
     <h2 id="replay-title">One real session, played back here</h2>
-    <p>A prompt was typed into the browser page and Claude Code answered. On the left is the text the terminal showed. On the right, the page code that claude-code-restyle serves is running in this page: it draws the session again from the <span id="update-count">2,110</span> updates the script sent, at the pace they arrived. Both sides come from one recording of a real session, so typing into the page does nothing here.</p>
+    <p>I typed a prompt into the browser page and Claude Code answered. The left side shows what the terminal displayed. The right side runs the page code that claude-code-restyle serves, and draws the session again from the <span id="update-count">2,110</span> updates the script sent, at the pace they arrived. It is a recording, so typing into it does nothing.</p>
   </div>
   <figure class="win term">
     <figcaption class="winbar"><i></i><i></i><i></i><span>Terminal · claude · 96 × 30</span></figcaption>
@@ -78,7 +78,7 @@
   </figure>
   <div class="restyle needs-js" id="restyle">
     <h3>Restyle it here</h3>
-    <p>The page in the recording is made of elements, so CSS restyles it. Choose a look or write your own. Whatever is in the box is applied to the page as you type.</p>
+    <p>The page in the recording is made of elements, so CSS restyles it. Choose a look or write your own. The page takes on whatever is in the box as you type.</p>
     <div class="look-buttons" id="looks" role="group" aria-label="Looks">
       <button type="button" data-look="bundled" aria-pressed="false">Bundled</button>
       <button type="button" data-look="dark" aria-pressed="false">Bundled, dark</button>
@@ -137,7 +137,7 @@ body {
 <section id="video" class="wrap section">
   <div class="section-head">
     <h2>The whole mechanism in three minutes</h2>
-    <p>A narrated explanation of how a terminal app ends up as a web page. The session footage in it is real. The diagrams are drawings.</p>
+    <p>A narrated explanation of how a terminal app ends up as a web page, with footage of a real session and drawn diagrams.</p>
   </div>
   <figure class="win film">
     <video controls preload="none" poster="assets/explainer-poster.webp" width="1920" height="1080">
@@ -154,7 +154,7 @@ body {
   <ol class="steps">
     <li>
       <div class="step-text">
-        <h3>One script is loaded first</h3>
+        <h3>It loads one script first</h3>
         <p>Claude Code is a single executable built with Bun, and Bun reads the <code>BUN_OPTIONS</code> variable when it starts. That is enough to load one script inside the process before Claude Code itself begins.</p>
         <p>The executable on disk is never written to. Run plain <code>claude</code> and you get the stock app.</p>
       </div>
@@ -162,8 +162,8 @@ body {
     </li>
     <li>
       <div class="step-text">
-        <h3>The script listens where React meets the terminal</h3>
-        <p>React does not draw anything itself. It tells a renderer what to do: create this node, put it inside that one, change its text. The script wraps those renderer functions. Every call still reaches the terminal renderer, so the terminal keeps working, and a copy of the call is written down.</p>
+        <h3>The script copies every call React makes to the renderer</h3>
+        <p>React leaves the drawing to a renderer and tells it what to do: create this node, put it inside that one, change its text. The script wraps those renderer functions. Every call still reaches the terminal renderer, so the terminal keeps working, and the script writes down a copy.</p>
       </div>
       <figure class="code-fig">
         <pre class="code"><code>{ "op": "create", "id": 110, "type": "#text", "text": "R " }
@@ -176,7 +176,7 @@ body {
     <li>
       <div class="step-text">
         <h3>The page builds the same tree out of elements</h3>
-        <p>The copies travel over a WebSocket on <code>127.0.0.1</code> to a page served from the same process. The page turns each node into an element: a box becomes a flexbox <code>div</code>, text becomes text, and a border made of terminal characters becomes a CSS border.</p>
+        <p>The copies travel over a WebSocket on <code>127.0.0.1</code> to a page served from the same process. The page turns each node into an element: a box becomes a flexbox <code>div</code>, and a border made of terminal characters becomes a CSS border.</p>
       </div>
       <pre class="code"><code>&lt;div class="box" data-id="168"
      data-kind="user" data-part="text" data-direction="row"&gt;
@@ -187,7 +187,7 @@ body {
     <li>
       <div class="step-text">
         <h3>What you do in the page goes back as terminal input</h3>
-        <p>Keys and pasted text are sent back as the bytes a terminal would send, and Claude Code's own input handling reads them. A click names the element it landed on, and that element's own click handler runs. Nothing about your session lives in the browser: close the tab and the terminal carries on.</p>
+        <p>The page sends keys and pasted text back as the bytes a terminal would send, and Claude Code's own input handling reads them. A click names the element it landed on, and that element's own click handler runs. The session lives in the terminal process, so closing the tab changes nothing.</p>
       </div>
       <pre class="code"><code>Enter      →  \r
 Shift+Tab  →  \x1b[Z
@@ -224,7 +224,7 @@ paste      →  \x1b[200~ … \x1b[201~</code></pre>
 <section id="theme" class="wrap section">
   <div class="section-head">
     <h2>One CSS file sets the look</h2>
-    <p>The <a href="#restyle">box under the recording</a> is this in miniature. On your machine the styling lives in one file, and saving that file restyles every open page at once, with no reload.</p>
+    <p>The <a href="#restyle">box under the recording</a> is this in miniature. On your machine the styling lives in one file, and saving that file restyles every open page at once, without reloading.</p>
   </div>
   <div class="theming">
     <div class="theming-text">
