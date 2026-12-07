@@ -34,7 +34,7 @@ It prints the page's address (`http://127.0.0.1:4777/`, or the next free port) a
 
 - The native Claude Code install (the single executable that `claude install` or the install script gives you), signed in as usual. The older npm install runs on Node and cannot be hooked.
 - Node 18 or later, for the launcher.
-- macOS. Linux should work the same way but is untested, and Windows is not supported yet.
+- macOS or Linux. Day-to-day use has only been on macOS; on Linux it has been checked as far as starting and drawing the first screens (Debian, arm64). Windows is not supported yet.
 
 If a Claude Code update moves what the hook patches, `claude-dom` says so and starts plain `claude` instead. If the update is merely newer than the last one this release was tested with, the page says so in its top bar and carries on.
 
