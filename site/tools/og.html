@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>The picture shown when the site is shared</title>
+<link rel="stylesheet" href="../styles.css">
+<style>
+  /* 1200 x 630, drawn with the site's own styles; tools/make-og.mjs photographs it. */
+  body { width: 1200px; height: 630px; padding: 0; overflow: hidden; display: grid; grid-template-columns: 560px 1fr; gap: 44px; background-attachment: scroll; }
+  .words { padding: 64px 0 0 64px; display: grid; gap: 26px; align-content: start; }
+  .words .mark { font-size: 22px; }
+  .words h1 { font-size: 66px; max-width: none; }
+  .words p { font: 500 24px/1.4 var(--mono); color: var(--muted); }
+  .words p span { color: var(--accent-ink); }
+  .win { margin-top: 64px; width: 660px; border-radius: 14px; align-self: start; }
+</style>
+</head>
+<body>
+  <div class="words">
+    <span class="mark">claude-code-<b>&lt;dom&gt;</b></span>
+    <h1><span class="grid-type">Claude Code,</span> drawn in your browser as real HTML.</h1>
+    <p><span>$</span> npx claude-code-dom</p>
+  </div>
+  <figure class="win">
+    <figcaption class="winbar"><i></i><i></i><i></i><span>Browser · 127.0.0.1:4779</span></figcaption>
+    <img src="../assets/session-end.webp" alt="">
+  </figure>
+</body>
+</html>

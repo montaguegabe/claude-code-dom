@@ -1,0 +1,289 @@
+/* The marketing page for claude-code-dom. It borrows the look of the page it
+ * describes (../page/theme.css): the same colours, the 10px radius, the glow in
+ * the top right, a UI font for prose and monospace where characters line up.
+ *
+ * Layout: one left-aligned column, 1120px at most. Pictures of the product sit
+ * in plain window frames; everything else is type on the page background.
+ */
+
+:root {
+  --bg: #faf8f3;
+  --fg: #26241f;
+  --line: #d9d4c7;
+  --accent: #c2553a;
+  --accent-ink: #a8452c;   /* the accent, dark enough for small text */
+  --bubble: #efeadd;       /* what you typed */
+  --paper: #ffffff;        /* behind footage, which was filmed in light */
+  --paper-ink: #1c1c1c;
+  --tint: color-mix(in srgb, var(--fg) 4%, transparent);
+  --muted: color-mix(in srgb, var(--fg) 62%, transparent);
+  --shadow: 0 10px 30px -14px color-mix(in srgb, var(--fg) 45%, transparent);
+  --radius: 10px;
+  --mono: ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
+  --ui: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, sans-serif;
+  --bar-h: 44px;
+  --gutter: clamp(18px, 4vw, 40px);
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #1c1b19; --fg: #ece9e1; --line: #45423b; --accent-ink: #e58467; --bubble: #2b2925;
+    --paper: #f4f1ea;
+    --shadow: 0 10px 30px -14px #000;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #1c1b19; --fg: #ece9e1; --line: #45423b; --accent-ink: #e58467; --bubble: #2b2925;
+  --paper: #f4f1ea;
+  --shadow: 0 10px 30px -14px #000;
+  color-scheme: dark;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+html { scroll-behavior: smooth; scroll-padding-top: calc(var(--bar-h) + 20px); -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0; padding-top: var(--bar-h);
+  font: 16px/1.6 var(--ui); color: var(--fg); -webkit-font-smoothing: antialiased;
+  background: radial-gradient(1200px 500px at 85% -10%, color-mix(in srgb, var(--accent) 9%, transparent), transparent) fixed no-repeat, var(--bg);
+}
+img, video { display: block; max-width: 100%; height: auto; }
+h1, h2, h3, p, ol, ul, dl, dd, figure, pre, fieldset { margin: 0; padding: 0; }
+ol, ul { list-style: none; }
+fieldset { border: 0; min-width: 0; }
+h1, h2, h3 { text-wrap: balance; }
+p { text-wrap: pretty; }
+a { color: var(--accent-ink); text-decoration-color: color-mix(in srgb, currentColor 40%, transparent); text-underline-offset: 3px; }
+a:hover { text-decoration-color: currentColor; }
+code, pre { font-family: var(--mono); font-variant-ligatures: none; }
+:not(pre) > code { font-size: 0.88em; padding: 1px 5px; border-radius: 5px; background: var(--tint); overflow-wrap: anywhere; }
+b { font-weight: 600; }
+::selection { background: color-mix(in srgb, var(--accent) 28%, transparent); }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 6px; }
+button { font: inherit; color: inherit; cursor: pointer; }
+
+.wrap { max-width: calc(1120px + 2 * var(--gutter)); margin-inline: auto; padding-inline: var(--gutter); }
+
+/* ---------------------------------------------------------------- the bar
+ * Like the page's own top bar: the page shows through it, and its controls
+ * are quiet until you point at them. */
+#bar {
+  position: fixed; inset: 0 0 auto; z-index: 10; height: var(--bar-h);
+  display: flex; align-items: center; gap: 6px; padding-inline: var(--gutter);
+  font-size: 13px; line-height: 1; white-space: nowrap; color: var(--muted);
+  border-bottom: 1px solid var(--line);
+  background: color-mix(in srgb, var(--bg) 86%, transparent); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+}
+.mark { font: 600 13.5px/1 var(--mono); color: var(--fg); text-decoration: none; letter-spacing: -0.01em; }
+.mark b { font-weight: 600; color: var(--accent-ink); }
+#bar nav { display: flex; gap: 2px; margin-left: 18px; }
+.bar-end { margin-left: auto; display: flex; gap: 2px; }
+#bar :is(nav a, .bar-end a, button) {
+  padding: 7px 9px; border: 0; border-radius: 7px; background: none; color: inherit; text-decoration: none;
+  transition: background-color 0.15s, color 0.15s;
+}
+#bar :is(nav a, .bar-end a, button):hover { background: color-mix(in srgb, var(--fg) 7%, transparent); color: var(--fg); }
+
+/* ------------------------------------------------------------------- hero */
+.hero { padding-block: clamp(44px, 8vw, 88px) 36px; display: grid; gap: 26px; }
+h1 {
+  max-width: 17ch; font-size: clamp(2.3rem, 6.4vw, 4.4rem); line-height: 1.04; font-weight: 700; letter-spacing: -0.035em;
+}
+/* The first words are set on the terminal's grid, the rest flows: the page's subject. */
+.grid-type { font-family: var(--mono); font-weight: 600; font-size: 0.86em; letter-spacing: -0.06em; white-space: nowrap; }
+.hero-text { display: grid; gap: 12px; max-width: 64ch; }
+.lede { font-size: clamp(1.02rem, 1.6vw, 1.16rem); line-height: 1.6; }
+.lede + .lede { color: var(--muted); }
+
+/* The command, in the card the product keeps its prompt in. */
+.prompt-card {
+  max-width: 560px; padding: 12px 12px 12px 18px; border-radius: 18px;
+  background: var(--bg); border: 1px solid var(--line); box-shadow: var(--shadow);
+  transition: border-color 0.15s;
+}
+.prompt-card:hover { border-color: color-mix(in srgb, var(--accent) 45%, var(--line)); }
+.command { display: flex; align-items: center; gap: 12px; min-height: 40px; }
+.command code { flex: 1; min-width: 0; padding: 0; background: none; font-size: 15px; white-space: nowrap; overflow-x: auto; }
+.sigil { color: var(--accent-ink); user-select: none; margin-right: 0.35em; }
+.copy {
+  flex: none; padding: 7px 14px; border: 0; border-radius: 9px; font-size: 13px; font-weight: 600;
+  background: var(--accent); color: #fff; transition: filter 0.15s;
+}
+.copy:hover { filter: brightness(1.08); }
+.prompt-card .status { margin-top: 6px; padding-right: 6px; font-size: 12.5px; line-height: 1.45; color: var(--muted); }
+.command.boxed { padding: 6px 6px 6px 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--tint); }
+.command.boxed .copy { background: none; color: var(--accent-ink); }
+.command.boxed .copy:hover { filter: none; background: color-mix(in srgb, var(--accent) 12%, transparent); }
+
+/* ---------------------------------------------------------------- windows */
+.win { border: 1px solid var(--line); border-radius: 12px; overflow: hidden; background: var(--paper); box-shadow: var(--shadow); }
+.winbar {
+  display: flex; align-items: center; gap: 5px; height: 28px; padding: 0 11px;
+  font: 11px/1 var(--mono); color: var(--muted); white-space: nowrap; overflow: hidden;
+  background: color-mix(in srgb, var(--fg) 5%, var(--bg)); border-bottom: 1px solid var(--line);
+}
+.winbar i { flex: none; width: 7px; height: 7px; border-radius: 50%; background: color-mix(in srgb, var(--fg) 18%, transparent); }
+.winbar span { margin-left: 6px; overflow: hidden; text-overflow: ellipsis; }
+.win video, .win img { width: 100%; }
+
+/* ----------------------------------------------------------------- replay */
+.replay { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 22px; align-items: start; padding-bottom: 12px; }
+.replay-left { display: grid; gap: 22px; }
+/* The terminal's 96 columns always fill the frame: the type is sized from the
+   frame's width (0.6025em is the advance of the usual monospace faces). */
+.term-screen { --columns: 96; container-type: inline-size; padding: 10px 12px; background: var(--paper); color: var(--paper-ink); overflow: hidden; }
+#term {
+  font-size: calc(100cqw / var(--columns) / 0.6025); line-height: 1.3; height: calc(30 * 1.3em);
+  white-space: pre; overflow: hidden; -webkit-font-smoothing: auto;
+}
+#term .b { font-weight: 700; }
+#term .d { opacity: 0.55; }
+.replay-note { display: grid; gap: 10px; justify-items: start; max-width: 54ch; }
+.replay-note h2 { font-size: 1.18rem; line-height: 1.3; letter-spacing: -0.01em; }
+.replay-note p { font-size: 0.95rem; color: var(--muted); }
+#update-count { font-variant-numeric: tabular-nums; color: var(--fg); font-weight: 600; }
+#replay-toggle {
+  padding: 6px 14px; border-radius: 9px; border: 1px solid var(--line); background: none; font-size: 13px; color: var(--muted);
+  transition: background-color 0.15s, color 0.15s;
+}
+#replay-toggle:hover { background: color-mix(in srgb, var(--fg) 7%, transparent); color: var(--fg); }
+.web video { aspect-ratio: 15 / 14; background: var(--paper); }
+
+/* --------------------------------------------------------------- sections */
+.section { padding-block: clamp(56px, 9vw, 104px) 0; display: grid; gap: 30px; }
+.section-head { display: grid; gap: 12px; max-width: 66ch; }
+.section-head h2 { font-size: clamp(1.6rem, 3.4vw, 2.25rem); line-height: 1.12; font-weight: 700; letter-spacing: -0.025em; }
+.section-head p { color: var(--muted); font-size: 1.04rem; }
+h3 { font-size: 1.06rem; line-height: 1.35; font-weight: 600; letter-spacing: -0.005em; }
+.aside { max-width: 66ch; color: var(--muted); }
+
+.film { max-width: 960px; background: #000; }
+.film video { aspect-ratio: 16 / 9; }
+
+/* Code, as the product draws a code block in a reply. */
+pre.code {
+  padding: 14px 18px; border-radius: 12px; background: var(--tint); border: 1px solid var(--line);
+  font-size: 12.5px; line-height: 1.65; overflow-x: auto; white-space: pre;
+}
+
+/* How it works: a real sequence, so it is numbered. */
+.steps { counter-reset: step; display: grid; }
+.steps li {
+  counter-increment: step; display: grid; grid-template-columns: 2.2rem minmax(0, 0.85fr) minmax(0, 1fr); column-gap: 20px; row-gap: 14px; align-items: start;
+  padding-block: 26px; border-top: 1px solid var(--line);
+}
+.steps li:last-child { padding-bottom: 0; }
+.steps li::before { content: counter(step); font: 600 13px/1.75 var(--mono); color: var(--accent-ink); }
+.step-text { display: grid; gap: 10px; max-width: 52ch; }
+.step-text p { color: var(--muted); }
+.code-fig { display: grid; gap: 8px; min-width: 0; }
+.code-fig figcaption { font-size: 12.5px; line-height: 1.45; color: var(--muted); }
+
+/* The document view: selectors, pointed out on a real screenshot. */
+.parts { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 26px; align-items: start; }
+.shot-picture { position: relative; }
+.shot-picture .hl {
+  position: absolute; border-radius: 8px; pointer-events: none; opacity: 0;
+  border: 2px solid var(--accent); background: color-mix(in srgb, var(--accent) 14%, transparent);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 16%, transparent);
+  transition: opacity 0.18s;
+}
+.shot-picture .hl.on { opacity: 1; }
+.selectors { display: grid; gap: 6px; }
+.selectors button {
+  width: 100%; display: grid; gap: 3px; text-align: left; padding: 10px 14px; border-radius: var(--radius);
+  border: 1px solid transparent; background: none; transition: background-color 0.15s, border-color 0.15s;
+}
+.selectors button:hover { background: var(--tint); }
+.selectors code { font-size: 12.5px; padding: 0; background: none; overflow-wrap: anywhere; }
+.selectors span { font-size: 13.5px; line-height: 1.4; color: var(--muted); }
+/* The chosen row, like the selected row of a list in the product: a pill. */
+.selectors button[aria-pressed="true"] { background: color-mix(in srgb, var(--accent) 10%, var(--bg)); border-color: color-mix(in srgb, var(--accent) 30%, transparent); }
+.selectors button[aria-pressed="true"] code { color: var(--accent-ink); }
+
+/* Theming */
+.theming { display: grid; grid-template-columns: minmax(0, 0.8fr) minmax(0, 1fr); gap: 36px; align-items: start; }
+.theming-text { display: grid; gap: 14px; }
+.theming-text > p:not(.bubble) { color: var(--muted); }
+.bubble { justify-self: start; padding: 12px 18px; border-radius: 18px; background: var(--bubble); font-size: 15px; line-height: 1.55; }
+.looks { display: grid; gap: 14px; min-width: 0; }
+.look-stack { display: grid; background: var(--paper); }
+.look-stack img { grid-area: 1 / 1; opacity: 0; transition: opacity 0.25s; }
+.look-picker { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+.look-picker legend { grid-column: 1 / -1; padding: 0; margin-bottom: 8px; font-size: 13px; color: var(--muted); }
+.look-picker label { display: grid; gap: 6px; cursor: pointer; font-size: 12.5px; line-height: 1.3; color: var(--muted); position: relative; }
+.look-picker input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }
+.look-picker img { width: 100%; aspect-ratio: 16 / 10; object-fit: cover; object-position: top left; border-radius: 8px; border: 1px solid var(--line); transition: box-shadow 0.15s, border-color 0.15s; }
+.look-picker label:hover img { border-color: color-mix(in srgb, var(--accent) 45%, var(--line)); }
+.look-picker input:checked ~ img { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent); }
+.look-picker input:checked ~ span { color: var(--fg); font-weight: 600; }
+.look-picker input:focus-visible ~ img { outline: 2px solid var(--accent); outline-offset: 3px; }
+.look-notes { display: grid; gap: 10px; font-size: 14px; color: var(--muted); min-height: 3.2em; align-content: start; }
+.look-notes [data-look] { display: none; }
+.looks:has(input[value="plain"]:checked) .look-stack [data-look="plain"],
+.looks:has(input[value="bundled"]:checked) .look-stack [data-look="bundled"],
+.looks:has(input[value="dark"]:checked) .look-stack [data-look="dark"],
+.looks:has(input[value="restyled"]:checked) .look-stack [data-look="restyled"] { opacity: 1; }
+.looks:has(input[value="plain"]:checked) .look-notes [data-look="plain"],
+.looks:has(input[value="bundled"]:checked) .look-notes [data-look="bundled"],
+.looks:has(input[value="dark"]:checked) .look-notes [data-look="dark"],
+.looks:has(input[value="restyled"]:checked) .look-notes [data-look="restyled"] { display: block; }
+
+/* Install */
+.install { display: grid; grid-template-columns: minmax(0, 0.8fr) minmax(0, 1fr); gap: 36px; align-items: start; }
+.install-ways { display: grid; gap: 20px; }
+.install-ways > p { color: var(--muted); font-size: 0.95rem; }
+.way { display: grid; gap: 8px; }
+.way h3 { font-size: 0.95rem; }
+.table-scroll { overflow-x: auto; }
+/* The options, as the product draws a table in a reply. */
+.md-table { width: 100%; border-collapse: separate; border-spacing: 0; border: 1px solid var(--line); border-radius: 12px; overflow: hidden; font-size: 14px; line-height: 1.5; }
+.md-table :is(th, td) { padding: 9px 16px; text-align: left; vertical-align: top; border-top: 1px solid var(--line); }
+.md-table th { border-top: 0; background: var(--tint); font-weight: 600; }
+.md-table td:first-child { white-space: nowrap; }
+.md-table td:first-child code { padding: 0; background: none; color: var(--accent-ink); }
+.md-table td + td { color: var(--muted); }
+.safety { display: grid; gap: 14px; padding-top: 14px; }
+.safety ul { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px 36px; }
+.safety li { font-size: 0.95rem; color: var(--muted); max-width: 58ch; }
+.safety li b { color: var(--fg); }
+
+/* Limits: terms and what they mean, nothing dressed up. */
+.limits { display: grid; border-bottom: 1px solid var(--line); }
+.limits > div { display: grid; grid-template-columns: minmax(0, 0.42fr) minmax(0, 1fr); gap: 6px 36px; padding-block: 16px; border-top: 1px solid var(--line); }
+.limits dt { font-weight: 600; }
+.limits dd { color: var(--muted); max-width: 64ch; }
+
+footer { padding-block: clamp(56px, 9vw, 96px) 48px; display: grid; gap: 8px; font-size: 13.5px; color: var(--muted); }
+footer p { max-width: 78ch; }
+footer .mark { font-size: 13px; }
+
+/* ------------------------------------------------------------ narrow pages */
+@media (max-width: 860px) {
+  #bar nav { display: none; }
+  .replay, .parts, .theming, .install { grid-template-columns: minmax(0, 1fr); }
+  .replay { gap: 18px; }
+  .replay-left { display: contents; }
+  .replay-note { order: 3; }
+  .steps li { grid-template-columns: 1.6rem minmax(0, 1fr); }
+  .steps li > :not(.step-text) { grid-column: 2; }
+  .safety ul { grid-template-columns: minmax(0, 1fr); }
+  .limits > div { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 560px) {
+  /* 96 columns would be too small to read: show the first 64 and let the rest scroll. */
+  .term-screen { overflow-x: auto; }
+  #term { font-size: calc(100cqw / 64 / 0.6025); width: max-content; overflow: visible; }
+  .look-picker { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  /* The options table: each option above what it does. */
+  .md-table thead { display: none; }
+  .md-table :is(tr, td) { display: block; }
+  .md-table td { padding: 10px 14px 0; }
+  .md-table td + td { border-top: 0; padding: 2px 14px 11px; }
+  .md-table tr:first-child td:first-child { border-top: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  *, *::before, *::after { transition: none !important; }
+}
