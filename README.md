@@ -4,6 +4,8 @@ The Claude Code CLI is the most capable coding agent I have used, and it looks l
 
 It runs the Claude Code you already have and renders its React tree in the page, without modifying the binary. The terminal keeps working; the page is a live view of the same app that you can type, paste, scroll and click in.
 
+There is a [live demo you can restyle in your browser](https://projections.gabemontague.com/claude-code-restyle/).
+
 This is an unofficial project. It is not affiliated with or endorsed by Anthropic.
 
 ## Run

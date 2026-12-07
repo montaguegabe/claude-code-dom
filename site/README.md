@@ -15,7 +15,9 @@ node tools/preview.mjs     # http://127.0.0.1:4785/
 
 ## Deploying
 
-`wrangler.jsonc` describes the site for Cloudflare Workers static assets. After `node assemble.mjs`, `npx wrangler deploy` uploads `dist/` and attaches the host name in `routes`. The first run creates that host name's DNS record, so run it only when the site is meant to go live.
+The site is published on GitHub Pages from this repository's `gh-pages` branch, at `https://projections.gabemontague.com/claude-code-restyle/` (the address GitHub gives a project page of this account). After `node assemble.mjs`, `tools/publish-pages.sh` pushes `dist/` there as a single commit. The address is written three times in the head of `index.html`, for the canonical link and the share picture; change it there if the site moves.
+
+`wrangler.jsonc` describes the same site for Cloudflare Workers static assets under a host name of its own. `npx wrangler deploy` would upload `dist/` and create that host name's DNS record; it needs a Cloudflare token with Workers and DNS rights.
 
 ## The demo and the documentation
 
