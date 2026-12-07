@@ -16,7 +16,7 @@ demo="${DEMO_DIR:-/tmp/hello-demo}"
 app="$here/build/app"
 
 rm -rf "$app" && mkdir -p "$app" "$demo"
-cp "$here"/../{claude-dom,hook.js,client.html,client.css,client.js,flow.js,theme.css,logo.svg} "$app/"
+cp -R "$here"/../{claude-dom,hook.js,page} "$app/"
 cat > "$demo/hello.py" <<'PY'
 def greet(name):
     return f"Hello, {name}!"
@@ -37,5 +37,5 @@ tmux new-session -d -s "$session" -x 96 -y 30 -c "$demo" \
   "env -u CLAUDECODE -u CLAUDE_CODE_ENTRYPOINT -u CLAUDE_CODE_CHILD_SESSION -u CLAUDE_CODE_SSE_PORT CC_DOM_PORT=$port '$app/claude-dom' --flow --model sonnet"
 until listening; do sleep 0.5; done
 sleep 3
-node "$here/footage.mjs" --port "$port" --tmux "$session" --theme "$app/theme.css"
+node "$here/footage.mjs" --port "$port" --tmux "$session" --theme "$app/page/theme.css"
 tmux kill-session -t "$session"

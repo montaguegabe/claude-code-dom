@@ -25,7 +25,7 @@ const CURSOR_ANCHOR = /this\.cursorDeclaration=(\w+)\}/;
 const BLOCK_ANCHOR = /\{marginTop:(\w+),maxWidth:(\w+)==="prose"\?(\w+):void 0,children:/g;
 const PATCH_VERSION = 3; // bump when the patching below changes, to rebuild the cache
 const SPECIFIER = /\/\$bunfs\/root\/([\w.-]+\.js)/g;
-const HERE = __dirname;
+const PAGE_DIR = path.join(__dirname, "page");
 
 // Children (hooks, the Bash tool, bun scripts) must not inherit the preload.
 const port = Number(process.env.CC_DOM_PORT || 4777);
@@ -394,7 +394,7 @@ function startServer() {
   process.stdout.on("resize", () => broadcast({ kind: "terminal", terminal: terminalSize() }));
 
   // Saving theme.css restyles open pages; saving a client file reloads them.
-  fs.watch(HERE, (_event, name) => {
+  fs.watch(PAGE_DIR, (_event, name) => {
     if (name in PAGE_FILES) broadcast({ kind: "changed", name });
   }).unref();
 
@@ -417,7 +417,7 @@ const PAGE_FILES = {
 
 // Read on every request, so edits show up on reload without restarting claude.
 function page(name, type) {
-  const file = path.join(HERE, name);
+  const file = path.join(PAGE_DIR, name);
   return new Response(fs.existsSync(file) ? fs.readFileSync(file) : "", { headers: { "content-type": type, "cache-control": "no-store" } });
 }
 
