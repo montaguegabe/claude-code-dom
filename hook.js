@@ -1,4 +1,5 @@
 // Preload for the stock Claude Code binary (a Bun standalone executable).
+// bin/claude-dom.js starts it; by hand that is
 //
 //   BUN_OPTIONS="--preload /abs/path/hook.js" claude
 //
@@ -13,6 +14,7 @@
 // The terminal renderer keeps running: the browser is a second host for the
 // same React tree, drawn as real DOM instead of terminal cells.
 
+const crypto = require("crypto");
 const fs = require("fs");
 const path = require("path");
 const os = require("os");
@@ -27,9 +29,17 @@ const PATCH_VERSION = 3; // bump when the patching below changes, to rebuild the
 const SPECIFIER = /\/\$bunfs\/root\/([\w.-]+\.js)/g;
 const PAGE_DIR = path.join(__dirname, "page");
 
-// Children (hooks, the Bash tool, bun scripts) must not inherit the preload.
+// What the launcher passes. Children (hooks, the Bash tool, bun scripts) must
+// not inherit the preload or the page's token.
 const port = Number(process.env.CC_DOM_PORT || 4777);
-delete process.env.BUN_OPTIONS;
+const extraHost = process.env.CC_DOM_HOST || ""; // a host name the page may also be reached through
+const token = process.env.CC_DOM_TOKEN || ""; // required on every request when set
+const userDir = process.env.CC_DOM_USER_DIR || ""; // the user's own theme.css and logo.svg
+const notice = process.env.CC_DOM_NOTICE || "";
+const probeReport = process.env.CC_DOM_PROBE || "";
+if (process.env.CC_DOM_BUN_OPTIONS) process.env.BUN_OPTIONS = process.env.CC_DOM_BUN_OPTIONS;
+else delete process.env.BUN_OPTIONS;
+for (const name of ["CC_DOM_BUN_OPTIONS", "CC_DOM_TOKEN", "CC_DOM_PROBE"]) delete process.env[name];
 
 // With the alternate screen off, Claude Code keeps the whole transcript in the
 // tree as one column with no scroll boxes, so the page can flow and scroll like
@@ -39,7 +49,10 @@ const mode = process.env.CLAUDE_CODE_DISABLE_ALTERNATE_SCREEN === "1" ? "flow" :
 const isClaudeCli = typeof Bun !== "undefined" && Bun.main === BUNFS_ROOT + "cli";
 const interactive = isClaudeCli && process.stdout.isTTY && process.stdin.isTTY;
 
-if (interactive) activate();
+// The launcher first asks, inside `claude --version`, whether this build can be
+// patched at all, so it can start plain claude when it cannot.
+if (isClaudeCli && probeReport) fs.writeFileSync(probeReport, JSON.stringify({ supported: buildCache() !== null }));
+else if (interactive) activate();
 
 function activate() {
   const cache = buildCache();
@@ -79,9 +92,13 @@ function activate() {
 function buildCache() {
   const stat = fs.statSync(process.execPath);
   const key = `${path.basename(fs.realpathSync(process.execPath))}-${stat.size}-${Math.floor(stat.mtimeMs)}-p${PATCH_VERSION}`;
-  const dir = path.join(os.homedir(), ".cache", "claude-code-dom", key);
+  const caches = path.join(os.homedir(), ".cache", "claude-code-dom");
+  const dir = path.join(caches, key);
   const manifest = path.join(dir, "manifest.json");
-  if (fs.existsSync(manifest)) return JSON.parse(fs.readFileSync(manifest, "utf8"));
+  if (fs.existsSync(manifest)) {
+    fs.utimesSync(manifest, new Date(), new Date()); // last used, for the clean-up below
+    return JSON.parse(fs.readFileSync(manifest, "utf8"));
+  }
 
   const sources = new Map();
   const importers = new Map(); // chunk -> chunks that reference it
@@ -130,6 +147,12 @@ function buildCache() {
   }
   const cache = { dir, renderer, rewritten: [...rewritten], blocks };
   fs.writeFileSync(manifest, JSON.stringify(cache));
+  // Every Claude Code update gets its own copies. Drop those of builds nobody
+  // has started for two weeks; a session still running on one loads from it.
+  for (const name of fs.readdirSync(caches)) {
+    const used = path.join(caches, name, "manifest.json");
+    if (name !== key && (!fs.existsSync(used) || Date.now() - fs.statSync(used).mtimeMs > 14 * 86400e3)) fs.rmSync(path.join(caches, name), { recursive: true });
+  }
   return cache;
 }
 
@@ -332,7 +355,7 @@ function snapshot() {
   for (const [id, entry] of shadow) {
     nodes.push({ id, type: entry.type, props: entry.props, tags: entry.tags, text: entry.text, hidden: entry.hidden, scroll: entry.scroll, children: entry.children });
   }
-  return { kind: "snapshot", mode, roots, nodes, cursor: cursorState(), terminal: terminalSize(), theme: theme() };
+  return { kind: "snapshot", mode, roots, nodes, cursor: cursorState(), terminal: terminalSize(), theme: theme(), notice };
 }
 
 function terminalSize() {
@@ -351,6 +374,33 @@ function flush() {
 // ---------------------------------------------------------------------------
 
 const LOCAL_HOSTS = new Set([`127.0.0.1:${port}`, `localhost:${port}`]);
+const knownHost = (host) => LOCAL_HOSTS.has(host) || (extraHost !== "" && host === extraHost);
+const COOKIE = `ccdom-${port}`; // cookies ignore ports, and each session has its own token
+const digest = (text) => crypto.createHash("sha256").update(text).digest();
+
+// The socket is a keyboard into the session, so only this page may use it:
+// another site open in the same browser sends its own Origin, a rebound DNS
+// name sends its own Host, and a proxy in front announces itself in headers.
+// Returns the response that turns the request away, or null to let it in.
+function refuse(request, url) {
+  const origin = request.headers.get("origin");
+  if (!knownHost(request.headers.get("host")) || (origin !== null && !knownHost(new URL(origin).host))) {
+    return new Response("forbidden", { status: 403 });
+  }
+  if (token === "") {
+    const proxied = ["forwarded", "x-forwarded-for", "x-forwarded-host"].some((name) => request.headers.has(name));
+    return proxied ? new Response("This page is only served to its own machine. To reach it through a proxy, start claude-dom with --dom-host <name>.", { status: 403 }) : null;
+  }
+  // Reachable from elsewhere: the link's token is required, and kept in a
+  // cookie after the first visit so it does not stay in the address bar.
+  const fromLink = url.searchParams.get("token");
+  const given = fromLink ?? new RegExp(`(?:^|; )${COOKIE}=([^;]+)`).exec(request.headers.get("cookie") || "")?.[1] ?? "";
+  if (!crypto.timingSafeEqual(digest(given), digest(token))) return new Response("This link needs its token. Use the one claude-dom printed when it started.", { status: 403 });
+  if (fromLink === null) return null;
+  url.searchParams.delete("token");
+  const secure = request.headers.get("x-forwarded-proto") === "https" ? "; Secure" : "";
+  return new Response(null, { status: 302, headers: { location: url.pathname + url.search, "set-cookie": `${COOKIE}=${token}; Path=/; HttpOnly; SameSite=Strict${secure}` } });
+}
 
 function startServer() {
   const server = Bun.serve({
@@ -358,13 +408,8 @@ function startServer() {
     port,
     fetch(request, srv) {
       const url = new URL(request.url);
-      // The socket is a keyboard into the session, so only this page may use
-      // it: another site open in the same browser sends its own Origin, and a
-      // rebound DNS name sends its own Host.
-      const origin = request.headers.get("origin");
-      if (!LOCAL_HOSTS.has(request.headers.get("host")) || (origin !== null && !LOCAL_HOSTS.has(new URL(origin).host))) {
-        return new Response("forbidden", { status: 403 });
-      }
+      const refusal = refuse(request, url);
+      if (refusal) return refusal;
       if (url.pathname === "/ws") {
         return srv.upgrade(request) ? undefined : new Response("expected websocket", { status: 400 });
       }
@@ -393,10 +438,13 @@ function startServer() {
   installSizeOverride();
   process.stdout.on("resize", () => broadcast({ kind: "terminal", terminal: terminalSize() }));
 
-  // Saving theme.css restyles open pages; saving a client file reloads them.
-  fs.watch(PAGE_DIR, (_event, name) => {
-    if (name in PAGE_FILES) broadcast({ kind: "changed", name });
-  }).unref();
+  // Saving theme.css restyles open pages; saving another page file reloads them.
+  for (const dir of [PAGE_DIR, userDir]) {
+    if (!dir || !fs.existsSync(dir)) continue;
+    fs.watch(dir, (_event, name) => {
+      if (name in PAGE_FILES && pageFile(name).startsWith(dir + path.sep)) broadcast({ kind: "changed", name });
+    }).unref();
+  }
 
   // Scroll offsets are set imperatively on host nodes, outside React commits,
   // so they are polled while a browser is attached.
@@ -415,10 +463,16 @@ const PAGE_FILES = {
   "logo.svg": "image/svg+xml",
 };
 
+// The user's own theme.css and logo.svg, when they exist, replace ours.
+const USER_FILES = new Set(["theme.css", "logo.svg"]);
+function pageFile(name) {
+  const own = userDir && USER_FILES.has(name) ? path.join(userDir, name) : "";
+  return own && fs.existsSync(own) ? own : path.join(PAGE_DIR, name);
+}
+
 // Read on every request, so edits show up on reload without restarting claude.
 function page(name, type) {
-  const file = path.join(PAGE_DIR, name);
-  return new Response(fs.existsSync(file) ? fs.readFileSync(file) : "", { headers: { "content-type": type, "cache-control": "no-store" } });
+  return new Response(fs.readFileSync(pageFile(name)), { headers: { "content-type": type, "cache-control": "no-store" } });
 }
 
 function broadcast(message) {

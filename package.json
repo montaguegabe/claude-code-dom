@@ -1,0 +1,33 @@
+{
+  "name": "claude-code-dom",
+  "version": "0.1.0",
+  "description": "Claude Code drawn as a web page: run the CLI you already have, see and use it in a browser, restyle it with CSS",
+  "bin": {
+    "claude-dom": "bin/claude-dom.js",
+    "claude-code-dom": "bin/claude-dom.js"
+  },
+  "files": [
+    "bin/",
+    "hook.js",
+    "page/"
+  ],
+  "testedClaudeCode": "2.1.332",
+  "engines": {
+    "node": ">=18"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/montaguegabe/claude-code-dom.git"
+  },
+  "keywords": [
+    "claude",
+    "claude-code",
+    "terminal",
+    "tui",
+    "react",
+    "ink",
+    "css",
+    "theme"
+  ],
+  "license": "MIT"
+}

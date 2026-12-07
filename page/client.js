@@ -486,6 +486,9 @@ function applySnapshot(snapshot) {
   cursor = snapshot.cursor;
   terminal = snapshot.terminal;
   mode = snapshot.mode || "grid";
+  const notice = document.getElementById("notice");
+  notice.textContent = notice.title = snapshot.notice || "";
+  notice.hidden = !snapshot.notice;
   document.documentElement.dataset.mode = mode;
   if (!localStorage.getItem("ccdom-theme")) document.documentElement.dataset.theme = snapshot.theme;
   const rootIds = new Set(snapshot.roots);

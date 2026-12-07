@@ -1,0 +1,210 @@
+#!/usr/bin/env node
+// Runs the Claude Code you already have with hook.js preloaded, so its screen
+// is also drawn as a web page. Options that start with --dom- are ours; every
+// other argument goes to claude unchanged.
+const { spawn, spawnSync } = require("node:child_process");
+const crypto = require("node:crypto");
+const fs = require("node:fs");
+const net = require("node:net");
+const os = require("node:os");
+const path = require("node:path");
+
+const root = path.join(__dirname, "..");
+const pkg = require(path.join(root, "package.json"));
+const userDir = process.env.CC_DOM_USER_DIR || path.join(os.homedir(), ".claude-dom");
+const FIRST_PORT = 4777, PORTS_TO_TRY = 20;
+
+const USAGE = `claude-dom ${pkg.version}: Claude Code, drawn as a web page
+
+  claude-dom [options] [anything claude accepts]
+
+  --dom-grid          mirror the fullscreen terminal app cell for cell
+                      (the default is a flowing document you can restyle)
+  --dom-theme         create ${tilde(path.join(userDir, "theme.css"))} if it is missing, print its path and exit
+  --dom-port <n>      serve the page on this port (default: the first free one from ${FIRST_PORT})
+  --dom-host <name>   also accept the page through this host name (with its port, if
+                      it has one), for a tunnel or proxy you run yourself; the link
+                      then carries a secret token
+  --dom-no-open       do not open the page in a browser
+  --dom-help          this text
+
+The page is served on 127.0.0.1 only. CLAUDE_BIN names another claude to run.`;
+
+function tilde(file) {
+  return file.startsWith(os.homedir() + path.sep) ? "~" + file.slice(os.homedir().length) : file;
+}
+
+function fail(message) {
+  console.error(`claude-dom: ${message}`);
+  process.exit(1);
+}
+
+// ---------------------------------------------------------------- options
+
+function parse(argv) {
+  const options = { grid: false, theme: false, open: true, help: false, port: process.env.CC_DOM_PORT || null, host: process.env.CC_DOM_HOST || null };
+  const rest = [];
+  for (let index = 0; index < argv.length; index++) {
+    const [name, inline] = argv[index].startsWith("--dom-") ? argv[index].split(/=(.*)/s) : [argv[index]];
+    const value = () => inline ?? argv[++index] ?? fail(`${name} needs a value`);
+    if (name === "--dom-grid") options.grid = true;
+    else if (name === "--dom-theme") options.theme = true;
+    else if (name === "--dom-no-open") options.open = false;
+    else if (name === "--dom-help") options.help = true;
+    else if (name === "--dom-port") options.port = value();
+    else if (name === "--dom-host") options.host = value();
+    else if (name.startsWith("--dom-")) fail(`unknown option ${name}\n\n${USAGE}`);
+    else rest.push(argv[index]);
+  }
+  if (options.port !== null && !/^\d+$/.test(String(options.port))) fail(`--dom-port needs a number, not "${options.port}"`);
+  return { options, rest };
+}
+
+// ------------------------------------------------------------------ steps
+
+// Your own copy of the look, outside the package so updates never replace it.
+function createTheme() {
+  const file = path.join(userDir, "theme.css");
+  if (!fs.existsSync(file)) {
+    fs.mkdirSync(userDir, { recursive: true });
+    fs.copyFileSync(path.join(root, "page", "theme.css"), file);
+  }
+  console.log(file);
+}
+
+function findClaude() {
+  const name = process.env.CLAUDE_BIN || "claude";
+  if (name.includes(path.sep)) return fs.existsSync(name) ? name : null;
+  for (const dir of (process.env.PATH || "").split(path.delimiter)) {
+    const file = path.join(dir, name);
+    if (dir && fs.existsSync(file) && fs.statSync(file).isFile()) return file;
+  }
+  return null;
+}
+
+// Bun splits BUN_OPTIONS on spaces and understands a backslash before one.
+function preload() {
+  const flag = `--preload ${path.join(root, "hook.js").replace(/[\\\s]/g, "\\$&")}`;
+  return process.env.BUN_OPTIONS ? `${process.env.BUN_OPTIONS} ${flag}` : flag;
+}
+
+// Asks the hook, inside `claude --version`, whether it can find what it patches
+// in this build. The first run on a new build also writes the patched copies,
+// which takes a few seconds, so that wait happens here and not behind the app.
+function probe(claude) {
+  const report = path.join(os.tmpdir(), `claude-dom-probe-${process.pid}-${crypto.randomBytes(4).toString("hex")}.json`);
+  const run = spawnSync(claude, ["--version"], { env: { ...process.env, BUN_OPTIONS: preload(), CC_DOM_PROBE: report }, encoding: "utf8" });
+  if (run.error) fail(`could not run ${claude}: ${run.error.message}`);
+  const version = /\d+\.\d+\.\d+/.exec(run.stdout || "")?.[0] ?? null;
+  if (!fs.existsSync(report)) return { version, problem: "the hook did not load. It needs the native Claude Code install (a single executable), not the npm one." };
+  const { supported } = JSON.parse(fs.readFileSync(report, "utf8"));
+  fs.rmSync(report);
+  return { version, problem: supported ? null : `this release of claude-code-dom (${pkg.version}) cannot find Claude Code ${version ?? ""}'s renderer. Check for a newer one: npm view claude-code-dom version` };
+}
+
+const newer = (a, b) => a.split(".").map(Number).reduce((sign, part, index) => sign || Math.sign(part - Number(b.split(".")[index])), 0) > 0;
+
+function isFree(port) {
+  return new Promise((resolve) => {
+    const server = net.createServer();
+    server.once("error", () => resolve(false));
+    server.listen(port, "127.0.0.1", () => server.close(() => resolve(true)));
+  });
+}
+
+async function choosePort(asked) {
+  if (asked !== null) return (await isFree(Number(asked))) ? Number(asked) : fail(`port ${asked} is in use`);
+  for (let port = FIRST_PORT; port < FIRST_PORT + PORTS_TO_TRY; port++) if (await isFree(port)) return port;
+  return fail(`no free port between ${FIRST_PORT} and ${FIRST_PORT + PORTS_TO_TRY - 1}; choose one with --dom-port`);
+}
+
+// A browser on this machine's screen is no use to someone signed in from another.
+function hasScreen() {
+  if (process.env.SSH_CONNECTION || process.env.SSH_TTY) return false;
+  return process.platform === "darwin" || Boolean(process.env.DISPLAY || process.env.WAYLAND_DISPLAY);
+}
+
+function openWhenUp(port, url, child) {
+  const started = Date.now();
+  const attempt = () => {
+    if (child.exitCode !== null || child.signalCode !== null || Date.now() - started > 30000) return;
+    const socket = net.connect(port, "127.0.0.1");
+    socket.once("connect", () => {
+      socket.destroy();
+      // If there is no opener, the link printed above is the way in.
+      spawn(process.platform === "darwin" ? "open" : "xdg-open", [url], { stdio: "ignore", detached: true }).on("error", () => {}).unref();
+    });
+    socket.once("error", () => setTimeout(attempt, 250));
+  };
+  attempt();
+}
+
+function run(claude, args, env) {
+  const child = spawn(claude, args, { stdio: "inherit", env });
+  child.on("error", (error) => fail(`could not run ${claude}: ${error.message}`));
+  // Ctrl+C reaches claude through the terminal; the others are passed on.
+  process.on("SIGINT", () => {});
+  for (const signal of ["SIGTERM", "SIGHUP"]) process.on(signal, () => child.kill(signal));
+  return child;
+}
+
+const finished = (child) => new Promise((resolve) => child.on("exit", (code, signal) => resolve(signal ? 1 : code)));
+
+// ------------------------------------------------------------------- main
+
+async function main() {
+  const { options, rest } = parse(process.argv.slice(2));
+  if (options.help) return console.log(USAGE);
+  if (options.theme) return createTheme();
+  if (process.platform === "win32") fail("Windows is not supported yet.");
+
+  const claude = findClaude();
+  if (!claude) fail(`${process.env.CLAUDE_BIN || "claude"} was not found. Install Claude Code first: https://claude.com/claude-code`);
+
+  const { version, problem } = probe(claude);
+  if (problem) {
+    const notice = `claude-dom: ${problem}\nclaude-dom: starting plain claude instead.`;
+    console.error(notice);
+    const code = await finished(run(claude, rest, process.env));
+    console.error(notice);
+    process.exit(code);
+  }
+
+  const port = await choosePort(options.port);
+  const token = options.host ? process.env.CC_DOM_TOKEN || crypto.randomBytes(24).toString("base64url") : "";
+  const query = token ? `?token=${token}` : "";
+  const url = `http://127.0.0.1:${port}/${query}`;
+  const untested = version && newer(version, pkg.testedClaudeCode);
+  const env = {
+    ...process.env,
+    BUN_OPTIONS: preload(),
+    CC_DOM_BUN_OPTIONS: process.env.BUN_OPTIONS || "",
+    CC_DOM_PORT: String(port),
+    CC_DOM_HOST: options.host || "",
+    CC_DOM_TOKEN: token,
+    CC_DOM_USER_DIR: userDir,
+    CC_DOM_NOTICE: untested ? `Claude Code ${version} is newer than the last one this release was tested with (${pkg.testedClaudeCode}). If the page looks wrong, update claude-code-dom.` : "",
+    // The agent view (left arrow on an empty prompt) hands the terminal to
+    // another process, which draws as raw terminal output the page cannot mirror.
+    CLAUDE_CODE_DISABLE_AGENT_VIEW: "1",
+  };
+  let args = rest;
+  if (!options.grid) {
+    // Without the alternate screen, Claude Code keeps the whole transcript as
+    // one column, so the page is a document that scrolls natively.
+    env.CLAUDE_CODE_DISABLE_ALTERNATE_SCREEN = "1";
+    // With a prose width set, Claude Code keeps code blocks apart from the text
+    // around them, which is what lets a theme style the two differently.
+    args = ["--settings", '{"maxProseWidth":9999}', ...rest];
+  }
+
+  console.log(`claude-dom: ${url}`);
+  if (options.host) console.log(`claude-dom: https://${options.host}/${query}`);
+  if (untested) console.log(`claude-dom: ${env.CC_DOM_NOTICE}`);
+
+  const child = run(claude, args, env);
+  if (options.open && hasScreen()) openWhenUp(port, url, child);
+  process.exit(await finished(child));
+}
+
+main();

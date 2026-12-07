@@ -75,7 +75,8 @@ html { box-sizing: border-box; padding-top: var(--bar-h); }
 }
 #title { font-weight: 600; }
 #dot:not(.on) + #title::after { content: " \00b7 reconnecting\2026"; font-weight: 400; }
-#controls { margin-left: auto; display: flex; gap: 4px; }
+#notice { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; opacity: .7; }
+#controls { margin-left: auto; flex: none; display: flex; gap: 4px; }
 #bar button { font: inherit; color: inherit; background: none; border: 1px solid transparent; border-radius: 5px; padding: 4px 8px; cursor: pointer; }
 #bar button:hover { border-color: currentColor; }
 #bar button[aria-pressed="true"] { background: var(--accent); color: #fff; }

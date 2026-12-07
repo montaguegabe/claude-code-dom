@@ -4,7 +4,7 @@
 //
 //   node footage.mjs [--port 4779] [--tmux ccdom-video] [--prompt "..."] [--theme path/to/theme.css]
 //
-// It needs a Claude Code session started with ../claude-dom --flow in a tmux
+// It needs a Claude Code session started with ../bin/claude-dom.js in a tmux
 // session of that name. Output goes to build/footage/: page-N.png, term-N.txt
 // (with colour escapes), ops.jsonl (what the hook sent), index.json, and stills of
 // the last frame: still-plain.png (theme off), still-dark.png and, with --theme,
