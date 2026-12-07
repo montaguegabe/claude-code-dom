@@ -6,7 +6,7 @@
 //
 // It needs a Claude Code session started with ../bin/claude-dom.js in a tmux
 // session of that name. Output goes to build/footage/: page-N.png, term-N.txt
-// (with colour escapes), ops.jsonl (what the hook sent), index.json, and stills of
+// (with colour escapes), snapshot.json and ops.jsonl (what the hook sent), index.json, and stills of
 // the last frame: still-plain.png (theme off), still-dark.png and, with --theme,
 // still-restyled.png (a different look saved while the page was open).
 import { execFileSync } from "node:child_process";
@@ -49,6 +49,8 @@ page.on("websocket", (socket) => {
   socket.on("framereceived", ({ payload }) => {
     const message = JSON.parse(payload);
     if (message.kind === "ops") ops.write(JSON.stringify({ t: now(), ops: message.ops }) + "\n");
+    // The tree as it stood when the page connected: with ops.jsonl, enough to play the session back.
+    else if (message.kind === "snapshot") fs.writeFileSync(path.join(out, "snapshot.json"), JSON.stringify({ t: now(), snapshot: message }));
   });
 });
 

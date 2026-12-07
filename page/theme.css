@@ -77,7 +77,7 @@ body {
 
 
 /* The picture in the header, as an image. */
-[data-logo] { background: var(--logo, url(/logo.svg)) center / contain no-repeat; }
+[data-logo] { background: var(--logo, url(logo.svg)) center / contain no-repeat; }
 [data-logo] > * { visibility: hidden; }
 
 /* The page's own bar across the top: the page shows through it. */

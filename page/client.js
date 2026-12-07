@@ -547,7 +547,7 @@ function changed(name) {
   if (name !== "theme.css") { location.reload(); return; }
   const link = document.getElementById("user-theme");
   link.onload = () => { measureCell(); touchGaps(stage); settle(); if (fitting) sendSize(); };
-  link.href = `/theme.css?${Date.now()}`;
+  link.href = `theme.css?${Date.now()}`;
 }
 
 function send(message) {
