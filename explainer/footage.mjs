@@ -2,9 +2,9 @@
 // Films a real session for the video: the terminal's text and the page, both
 // at the same moments, while a prompt is typed in the page and answered.
 //
-//   node footage.mjs [--port 4779] [--tmux ccdom-video] [--prompt "..."] [--theme path/to/theme.css]
+//   node footage.mjs [--port 4779] [--tmux restyle-video] [--prompt "..."] [--theme path/to/theme.css]
 //
-// It needs a Claude Code session started with ../bin/claude-dom.js in a tmux
+// It needs a Claude Code session started with ../bin/claude-restyle.js in a tmux
 // session of that name. Output goes to build/footage/: page-N.png, term-N.txt
 // (with colour escapes), snapshot.json and ops.jsonl (what the hook sent), index.json, and stills of
 // the last frame: still-plain.png (theme off), still-dark.png and, with --theme,
@@ -20,7 +20,7 @@ const out = path.join(here, "build", "footage");
 const { values: options } = parseArgs({
   options: {
     port: { type: "string", default: "4779" },
-    tmux: { type: "string", default: "ccdom-video" },
+    tmux: { type: "string", default: "restyle-video" },
     prompt: { type: "string", default: "Run hello.py with python3. Then list its functions in a small table, and show the line of code that calls both." },
     theme: { type: "string" }, // the theme.css the session serves: given a new look for one still, then restored
   },

@@ -2,7 +2,7 @@
 // Renders the video: opens video.html in a headless browser, asks it to draw
 // each frame in turn, and joins the frames and the narration with ffmpeg.
 //
-//   node render.mjs                     the whole video -> build/claude-code-dom-explainer.mp4
+//   node render.mjs                     the whole video -> build/claude-code-restyle-explainer.mp4
 //   node render.mjs --still 4,31.5      single frames at those seconds -> build/stills/
 //   node render.mjs --serve             just serve the page, to look at it in a browser
 //
@@ -21,7 +21,7 @@ const { values: options } = parseArgs({
     still: { type: "string" },
     serve: { type: "boolean", default: false },
     workers: { type: "string", default: "4" },
-    out: { type: "string", default: path.join(build, "claude-code-dom-explainer.mp4") },
+    out: { type: "string", default: path.join(build, "claude-code-restyle-explainer.mp4") },
   },
 });
 

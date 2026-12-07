@@ -101,7 +101,7 @@ a { text-decoration-color: color-mix(in srgb, currentColor 40%, transparent); te
 
 /* ------------------------------------------------------------------ flow mode
  *
- * Started with ./claude-dom --flow, the page is a document instead of a grid of
+ * By default (without --ui-grid) the page is a document instead of a grid of
  * cells, so every section can have its own padding, margin, width and font.
  * Sections are named by what they are:
  *

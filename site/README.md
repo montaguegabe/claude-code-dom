@@ -1,6 +1,6 @@
 # The website
 
-The website for claude-code-dom: a home page (`index.html`, `styles.css`, `site.js`), a live demo and a documentation page, with no framework and no dependencies. It takes its look from `../page/theme.css`, so it reads as the same product as the page it describes.
+The website for claude-code-restyle: a home page (`index.html`, `styles.css`, `site.js`), a live demo and a documentation page, with no framework and no dependencies. It takes its look from `../page/theme.css`, so it reads as the same product as the page it describes.
 
 ## Look at it
 
@@ -9,7 +9,7 @@ node assemble.mjs          # -> dist/, with the explainer video copied in
 node tools/preview.mjs     # http://127.0.0.1:4785/
 ```
 
-`assemble.mjs` copies the page's files and `assets/` to `dist/`, writes the demo and the documentation (both below), and adds `media/claude-code-dom-explainer.mp4` from `../explainer/build/`. The video is 14 MB and is not in git, so build it first (see `../explainer/README.md`). `dist/` is what gets deployed. `_headers` sets cache and safety headers on hosts that read that file (Cloudflare Pages, Netlify).
+`assemble.mjs` copies the page's files and `assets/` to `dist/`, writes the demo and the documentation (both below), and adds `media/claude-code-restyle-explainer.mp4` from `../explainer/build/`. The video is 14 MB and is not in git, so build it first (see `../explainer/README.md`). `dist/` is what gets deployed. `_headers` sets cache and safety headers on hosts that read that file (Cloudflare Pages, Netlify).
 
 `tools/preview.mjs` serves `dist/` on `127.0.0.1` only. `node tools/shoot.mjs` screenshots the served page at desktop and phone widths, light and dark, into `dist/.shots/`; it uses the explainer's headless browser, so run `npm install` in `../explainer` once.
 

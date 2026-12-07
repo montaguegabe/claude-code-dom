@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>claude-code-dom: how it works</title>
+<title>claude-code-restyle: how it works</title>
 <link rel="stylesheet" href="video.css">
 </head>
 <body>
@@ -141,8 +141,8 @@
       <b>2</b>
       <div><h4>Write a patched copy</h4>
         <code class="line del">− =Y.default({getRootHostContext:</code>
-        <code class="line add">+ =<mark class="on">globalThis.__ccDomWrap(</mark>Y.default<mark class="on">)</mark>({getRootHostContext:</code>
-        <small>saved in <code>~/.cache/claude-code-dom/</code>, once per Claude Code version</small></div>
+        <code class="line add">+ =<mark class="on">globalThis.__ccRestyleWrap(</mark>Y.default<mark class="on">)</mark>({getRootHostContext:</code>
+        <small>saved in <code>~/.cache/claude-code-restyle/</code>, once per Claude Code version</small></div>
     </div>
     <div class="step" style="left:870px;top:706px;width:960px" data-at="and redirects -0.1">
       <b>3</b>
@@ -278,8 +278,8 @@
 }</pre>
     </div>
     <div class="card flag" style="left:80px;top:560px;width:840px" data-at="Turn off -0.2" data-out="Tables drawn -0.5">
-      <code>./claude-dom <mark class="on">--flow</mark></code>
-      <small>no full-screen mode: the app keeps the whole conversation in its tree, as one column, and the page scrolls it natively</small>
+      <code><mark class="on">claude-restyle</mark></code>
+      <small>starts Claude Code without its full-screen mode: the app keeps the whole conversation in its tree, as one column, and the page scrolls it natively</small>
     </div>
 
     <div class="card tbl" style="left:80px;top:128px;width:840px" data-at="Tables drawn -0.2" data-out="And a theme -0.5">
@@ -318,7 +318,7 @@
     <div class="shrink" style="left:170px;top:410px"><div id="close-term" style="width:872px" data-at="One React +0.2"></div></div>
     <div class="shrink" style="left:1210px;top:410px"><div id="close-web" style="width:876px" data-at="a second place -0.2"></div></div>
     <div class="endcard" data-at="end -3.0" data-fx="fade">
-      <b>claude-code-dom</b>
+      <b>claude-code-restyle</b>
       <span>Claude Code's terminal interface, as real DOM</span>
     </div>
   </section>

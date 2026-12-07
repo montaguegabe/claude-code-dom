@@ -490,7 +490,7 @@ function applySnapshot(snapshot) {
   notice.textContent = notice.title = snapshot.notice || "";
   notice.hidden = !snapshot.notice;
   document.documentElement.dataset.mode = mode;
-  if (!localStorage.getItem("ccdom-theme")) document.documentElement.dataset.theme = snapshot.theme;
+  if (!localStorage.getItem("restyle-theme")) document.documentElement.dataset.theme = snapshot.theme;
   const rootIds = new Set(snapshot.roots);
   for (const node of snapshot.nodes) createElement(node.id, node.type, node.props, node.text, node.tags);
   for (const node of snapshot.nodes) {
@@ -700,7 +700,7 @@ stage.addEventListener("mousemove", (event) => {
 
 // ------------------------------------------------------------------ chrome
 
-let fitting = localStorage.getItem("ccdom-fit") === "1" || new URLSearchParams(location.search).has("fit");
+let fitting = localStorage.getItem("restyle-fit") === "1" || new URLSearchParams(location.search).has("fit");
 
 let sentSize = "";
 const bar = document.getElementById("bar");
@@ -742,7 +742,7 @@ function showFit() {
 
 document.getElementById("fit").addEventListener("click", () => {
   fitting = !fitting;
-  localStorage.setItem("ccdom-fit", fitting ? "1" : "0");
+  localStorage.setItem("restyle-fit", fitting ? "1" : "0");
   showFit();
   sendSize();
 });
@@ -750,7 +750,7 @@ document.getElementById("fit").addEventListener("click", () => {
 document.getElementById("theme").addEventListener("click", () => {
   const next = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
   document.documentElement.dataset.theme = next;
-  localStorage.setItem("ccdom-theme", next);
+  localStorage.setItem("restyle-theme", next);
 });
 
 document.getElementById("styled").addEventListener("click", (event) => {
@@ -770,7 +770,7 @@ addEventListener("resize", () => {
   resizeTimer = setTimeout(sendSize, 120);
 });
 
-const savedTheme = localStorage.getItem("ccdom-theme");
+const savedTheme = localStorage.getItem("restyle-theme");
 if (savedTheme) document.documentElement.dataset.theme = savedTheme;
 document.fonts.ready.then(() => {
   measureCell();

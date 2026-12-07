@@ -23,7 +23,7 @@ function inline(text) {
 }
 
 // A link to the explainer on a line of its own is shown as the video itself.
-const VIDEO = /^\[([^\]]+)\]\(\S+\/(claude-code-dom-explainer\.mp4)\)$/;
+const VIDEO = /^\[([^\]]+)\]\(\S+\/(claude-code-restyle-explainer\.mp4)\)$/;
 const video = (label, file) => `<figure class="win film"><video controls preload="none" poster="../assets/explainer-poster.webp" width="1920" height="1080" aria-label="${escape(label)}"><source src="../media/${file}" type="video/mp4"></video></figure>`;
 
 // The part of Markdown the README uses: headings, paragraphs, fenced code,
@@ -74,7 +74,7 @@ function shell(home, body, contents) {
     html = html.replace(pattern, replacement);
   };
   change(/<main id="top">[\s\S]*<\/main>/, () => `<main id="top" class="wrap docs">\n<nav class="docs-contents" aria-label="On this page"><b>On this page</b>${contents.map(({ id, title }) => `<a href="#${id}">${escape(title)}</a>`).join("")}</nav>\n<article class="docs-text">\n${body}\n</article>\n</main>`);
-  change(/<title>[^<]*<\/title>/, "<title>claude-code-dom documentation</title>");
+  change(/<title>[^<]*<\/title>/, "<title>claude-code-restyle documentation</title>");
   change(/(<link rel="canonical" href="[^"]*)"/, '$1docs/"');
   change(/(<meta property="og:url" content="[^"]*)"/, '$1docs/"');
   // The page sits one folder down, and has no recording to play.

@@ -1,6 +1,6 @@
 # The explainer video
 
-A narrated, three-minute video on how claude-code-dom works. It is an HTML animation (`video.html`, `video.css`, `video.js`) drawn frame by frame in a headless browser, with real footage of a Claude Code session: the terminal's text and the page, filmed at the same moments.
+A narrated, three-minute video on how claude-code-restyle works. It is an HTML animation (`video.html`, `video.css`, `video.js`) drawn frame by frame in a headless browser, with real footage of a Claude Code session: the terminal's text and the page, filmed at the same moments.
 
 ## Build
 
@@ -8,7 +8,7 @@ A narrated, three-minute video on how claude-code-dom works. It is an HTML anima
 npm install
 CARTESIA_API_KEY=... node voice.mjs   # narration.json -> build/voice/ (speech and word timings)
 ./film.sh                             # a throwaway session -> build/footage/
-node render.mjs                       # -> build/claude-code-dom-explainer.mp4
+node render.mjs                       # -> build/claude-code-restyle-explainer.mp4
 ```
 
 Each step only needs repeating when its input changes. `node render.mjs --still 12,40.5` writes single frames to `build/stills/`, and `node render.mjs --serve` serves the page to look at in a browser (`#t=12.5` stops at a time, space plays).

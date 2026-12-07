@@ -51,23 +51,6 @@ function colour256(n) {
 
 const escapeHtml = (text) => text.replace(/[&<>]/g, (char) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" })[char]);
 
-// The launcher prints where the theme file is, which on the machine that filmed
-// the session is a folder of that machine. The path is shortened to its two
-// ends; the rows it wrapped onto are left empty, so nothing else moves.
-const LOOK_LINE = "claude-dom: the look is ";
-function withoutLocalPath(lines) {
-  const plain = (line) => line.replace(/\x1b\[[0-9;]*m/g, "");
-  const at = lines.findIndex((line) => plain(line).startsWith(LOOK_LINE));
-  if (at < 0) return lines;
-  const out = [...lines];
-  let end = at;
-  while (plain(out[end]).length >= index.columns && end + 1 < out.length) end++;
-  const file = path.basename(out.slice(at, end + 1).map(plain).join(""));
-  out[at] = `${LOOK_LINE}~/\u2026/${file}`;
-  for (let line = at + 1; line <= end; line++) out[line] = "";
-  return out;
-}
-
 // A tmux capture with colour escapes -> HTML for a <pre>, always `rows` lines.
 function terminalHtml(capture) {
   let state = {};
@@ -93,7 +76,7 @@ function terminalHtml(capture) {
       else if (code >= 90 && code <= 97) state.fg = ANSI[code - 82];
     }
   };
-  const lines = withoutLocalPath(capture.replace(/\n$/, "").split("\n").slice(0, index.rows));
+  const lines = capture.replace(/\n$/, "").split("\n").slice(0, index.rows);
   while (lines.length < index.rows) lines.push("");
   return lines.map((line) => {
     let html = "", at = 0;
@@ -157,7 +140,7 @@ const VIEWPORT = { width: 900, height: 900 };
 const offered = [...fs.readFileSync(path.join(here, "..", "index.html"), "utf8").matchAll(/<button type="button" data-part="(\w+)"[^>]*><code>([^<]+)<\/code>/g)].map(([, name, selector]) => [name, selector]);
 if (offered.length === 0) throw new Error("index.html no longer offers selectors to point out");
 
-const stand = fs.mkdtempSync(path.join(os.tmpdir(), "ccdom-site-"));
+const stand = fs.mkdtempSync(path.join(os.tmpdir(), "restyle-site-"));
 writeDemo(path.join(stand, "demo"));
 fs.cpSync(assets, path.join(stand, "assets"), { recursive: true });
 const browser = await launch();
@@ -183,7 +166,7 @@ fs.writeFileSync(path.join(assets, "session.json"), JSON.stringify({ columns: in
 // ------------------------------------------------ the explainer video's poster
 
 const POSTER_AT = "185"; // seconds: the closing picture, terminal and page side by side
-ffmpeg("-ss", POSTER_AT, "-i", path.join(build, "claude-code-dom-explainer.mp4"), "-frames:v", "1", "-vf", "scale=1600:900:flags=lanczos",
+ffmpeg("-ss", POSTER_AT, "-i", path.join(build, "claude-code-restyle-explainer.mp4"), "-frames:v", "1", "-vf", "scale=1600:900:flags=lanczos",
   "-c:v", "libwebp", "-quality", "82", path.join(assets, "explainer-poster.webp"));
 
 console.log(`${frames.length} frames, ${texts.length} distinct terminal screens, ${batches.length} batches of ${updates} updates, ${duration} s`);

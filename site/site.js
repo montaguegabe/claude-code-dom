@@ -4,7 +4,7 @@
 
 // The page follows the system until a choice is made; after that the choice is
 // kept (index.html applies it before the first paint). The demo is the product's
-// page, which keeps its own choice under ccdom-theme in the same storage, so it
+// page, which keeps its own choice under restyle-theme in the same storage, so it
 // is told every time: the two are always in the same mode.
 const root = document.documentElement;
 const systemDark = matchMedia("(prefers-color-scheme: dark)");
@@ -13,12 +13,12 @@ const keep = (name, value) => { try { localStorage.setItem(name, value); } catch
 let demo = null; // the demo's window, once its recording is ready
 
 function showMode() {
-  keep("ccdom-theme", mode());
+  keep("restyle-theme", mode());
   if (demo) demo.document.documentElement.dataset.theme = mode();
 }
 function chooseMode(next) {
   root.dataset.theme = next;
-  keep("ccdom-site-theme", next);
+  keep("restyle-site-theme", next);
   showMode();
   showLook();
 }

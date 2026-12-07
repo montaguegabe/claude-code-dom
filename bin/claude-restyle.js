@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Runs the Claude Code you already have with hook.js preloaded, so its screen
-// is also drawn as a web page. Options that start with --dom- are ours; every
+// is also drawn as a web page. Options that start with --ui- are ours; every
 // other argument goes to claude unchanged.
 const { spawn, spawnSync } = require("node:child_process");
 const crypto = require("node:crypto");
@@ -11,22 +11,22 @@ const path = require("node:path");
 
 const root = path.join(__dirname, "..");
 const pkg = require(path.join(root, "package.json"));
-const userDir = process.env.CC_DOM_USER_DIR || path.join(os.homedir(), ".claude-dom");
+const userDir = process.env.CLAUDE_RESTYLE_USER_DIR || path.join(os.homedir(), ".claude-restyle");
 const FIRST_PORT = 4777, PORTS_TO_TRY = 20;
 
-const USAGE = `claude-dom ${pkg.version}: Claude Code, drawn as a web page
+const USAGE = `claude-restyle ${pkg.version}: Claude Code, drawn as a web page
 
-  claude-dom [options] [anything claude accepts]
+  claude-restyle [options] [anything claude accepts]
 
-  --dom-grid          mirror the fullscreen terminal app cell for cell
-                      (the default is a flowing document you can restyle)
-  --dom-theme         print the path of your theme file and exit
-  --dom-port <n>      serve the page on this port (default: the first free one from ${FIRST_PORT})
-  --dom-host <name>   also accept the page through this host name (with its port, if
-                      it has one), for a tunnel or proxy you run yourself; the link
-                      then carries a secret token
-  --dom-no-open       do not open the page in a browser
-  --dom-help          this text
+  --ui-grid          mirror the fullscreen terminal app cell for cell
+                     (the default is a flowing document you can restyle)
+  --ui-theme         print the path of your theme file and exit
+  --ui-port <n>      serve the page on this port (default: the first free one from ${FIRST_PORT})
+  --ui-host <name>   also accept the page through this host name (with its port, if
+                     it has one), for a tunnel or proxy you run yourself; the link
+                     then carries a secret token
+  --ui-no-open       do not open the page in a browser
+  --ui-help          this text
 
 The look is yours to change: ${tilde(path.join(userDir, "theme.css"))} is made on the first run, and
 saving it restyles open pages at once. The page is served on 127.0.0.1 only.
@@ -37,28 +37,28 @@ function tilde(file) {
 }
 
 function fail(message) {
-  console.error(`claude-dom: ${message}`);
+  console.error(`claude-restyle: ${message}`);
   process.exit(1);
 }
 
 // ---------------------------------------------------------------- options
 
 function parse(argv) {
-  const options = { grid: false, theme: false, open: true, help: false, port: process.env.CC_DOM_PORT || null, host: process.env.CC_DOM_HOST || null };
+  const options = { grid: false, theme: false, open: true, help: false, port: process.env.CLAUDE_RESTYLE_PORT || null, host: process.env.CLAUDE_RESTYLE_HOST || null };
   const rest = [];
   for (let index = 0; index < argv.length; index++) {
-    const [name, inline] = argv[index].startsWith("--dom-") ? argv[index].split(/=(.*)/s) : [argv[index]];
+    const [name, inline] = argv[index].startsWith("--ui-") ? argv[index].split(/=(.*)/s) : [argv[index]];
     const value = () => inline ?? argv[++index] ?? fail(`${name} needs a value`);
-    if (name === "--dom-grid") options.grid = true;
-    else if (name === "--dom-theme") options.theme = true;
-    else if (name === "--dom-no-open") options.open = false;
-    else if (name === "--dom-help") options.help = true;
-    else if (name === "--dom-port") options.port = value();
-    else if (name === "--dom-host") options.host = value();
-    else if (name.startsWith("--dom-")) fail(`unknown option ${name}\n\n${USAGE}`);
+    if (name === "--ui-grid") options.grid = true;
+    else if (name === "--ui-theme") options.theme = true;
+    else if (name === "--ui-no-open") options.open = false;
+    else if (name === "--ui-help") options.help = true;
+    else if (name === "--ui-port") options.port = value();
+    else if (name === "--ui-host") options.host = value();
+    else if (name.startsWith("--ui-")) fail(`unknown option ${name}\n\n${USAGE}`);
     else rest.push(argv[index]);
   }
-  if (options.port !== null && !/^\d+$/.test(String(options.port))) fail(`--dom-port needs a number, not "${options.port}"`);
+  if (options.port !== null && !/^\d+$/.test(String(options.port))) fail(`--ui-port needs a number, not "${options.port}"`);
   return { options, rest };
 }
 
@@ -100,14 +100,14 @@ function preload() {
 // in this build. The first run on a new build also writes the patched copies,
 // which takes a few seconds, so that wait happens here and not behind the app.
 function probe(claude) {
-  const report = path.join(os.tmpdir(), `claude-dom-probe-${process.pid}-${crypto.randomBytes(4).toString("hex")}.json`);
-  const run = spawnSync(claude, ["--version"], { env: { ...process.env, BUN_OPTIONS: preload(), CC_DOM_PROBE: report }, encoding: "utf8" });
+  const report = path.join(os.tmpdir(), `claude-restyle-probe-${process.pid}-${crypto.randomBytes(4).toString("hex")}.json`);
+  const run = spawnSync(claude, ["--version"], { env: { ...process.env, BUN_OPTIONS: preload(), CLAUDE_RESTYLE_PROBE: report }, encoding: "utf8" });
   if (run.error) fail(`could not run ${claude}: ${run.error.message}`);
   const version = /\d+\.\d+\.\d+/.exec(run.stdout || "")?.[0] ?? null;
   if (!fs.existsSync(report)) return { version, problem: "the hook did not load. It needs the native Claude Code install (a single executable), not the npm one." };
   const { supported } = JSON.parse(fs.readFileSync(report, "utf8"));
   fs.rmSync(report);
-  return { version, problem: supported ? null : `this release of claude-code-dom (${pkg.version}) cannot find Claude Code ${version ?? ""}'s renderer. Check for a newer one: npm view claude-code-dom version` };
+  return { version, problem: supported ? null : `this release of claude-code-restyle (${pkg.version}) cannot find Claude Code ${version ?? ""}'s renderer. Check for a newer one: npm view claude-code-restyle version` };
 }
 
 const newer = (a, b) => a.split(".").map(Number).reduce((sign, part, index) => sign || Math.sign(part - Number(b.split(".")[index])), 0) > 0;
@@ -123,7 +123,7 @@ function isFree(port) {
 async function choosePort(asked) {
   if (asked !== null) return (await isFree(Number(asked))) ? Number(asked) : fail(`port ${asked} is in use`);
   for (let port = FIRST_PORT; port < FIRST_PORT + PORTS_TO_TRY; port++) if (await isFree(port)) return port;
-  return fail(`no free port between ${FIRST_PORT} and ${FIRST_PORT + PORTS_TO_TRY - 1}; choose one with --dom-port`);
+  return fail(`no free port between ${FIRST_PORT} and ${FIRST_PORT + PORTS_TO_TRY - 1}; choose one with --ui-port`);
 }
 
 // A browser on this machine's screen is no use to someone signed in from another.
@@ -171,7 +171,7 @@ async function main() {
 
   const { version, problem } = probe(claude);
   if (problem) {
-    const notice = `claude-dom: ${problem}\nclaude-dom: starting plain claude instead.`;
+    const notice = `claude-restyle: ${problem}\nclaude-restyle: starting plain claude instead.`;
     console.error(notice);
     const code = await finished(run(claude, rest, process.env));
     console.error(notice);
@@ -179,19 +179,19 @@ async function main() {
   }
 
   const port = await choosePort(options.port);
-  const token = options.host ? process.env.CC_DOM_TOKEN || crypto.randomBytes(24).toString("base64url") : "";
+  const token = options.host ? process.env.CLAUDE_RESTYLE_TOKEN || crypto.randomBytes(24).toString("base64url") : "";
   const query = token ? `?token=${token}` : "";
   const url = `http://127.0.0.1:${port}/${query}`;
   const untested = version && newer(version, pkg.testedClaudeCode);
   const env = {
     ...process.env,
     BUN_OPTIONS: preload(),
-    CC_DOM_BUN_OPTIONS: process.env.BUN_OPTIONS || "",
-    CC_DOM_PORT: String(port),
-    CC_DOM_HOST: options.host || "",
-    CC_DOM_TOKEN: token,
-    CC_DOM_USER_DIR: userDir,
-    CC_DOM_NOTICE: untested ? `Claude Code ${version} is newer than the last one this release was tested with (${pkg.testedClaudeCode}). If the page looks wrong, update claude-code-dom.` : "",
+    CLAUDE_RESTYLE_BUN_OPTIONS: process.env.BUN_OPTIONS || "",
+    CLAUDE_RESTYLE_PORT: String(port),
+    CLAUDE_RESTYLE_HOST: options.host || "",
+    CLAUDE_RESTYLE_TOKEN: token,
+    CLAUDE_RESTYLE_USER_DIR: userDir,
+    CLAUDE_RESTYLE_NOTICE: untested ? `Claude Code ${version} is newer than the last one this release was tested with (${pkg.testedClaudeCode}). If the page looks wrong, update claude-code-restyle.` : "",
     // The agent view (left arrow on an empty prompt) hands the terminal to
     // another process, which draws as raw terminal output the page cannot mirror.
     CLAUDE_CODE_DISABLE_AGENT_VIEW: "1",
@@ -206,10 +206,10 @@ async function main() {
     args = ["--settings", '{"maxProseWidth":9999}', ...rest];
   }
 
-  console.log(`claude-dom: ${url}`);
-  console.log(`claude-dom: the look is ${tilde(ownTheme())}`);
-  if (options.host) console.log(`claude-dom: https://${options.host}/${query}`);
-  if (untested) console.log(`claude-dom: ${env.CC_DOM_NOTICE}`);
+  console.log(`claude-restyle: ${url}`);
+  console.log(`claude-restyle: the look is ${tilde(ownTheme())}`);
+  if (options.host) console.log(`claude-restyle: https://${options.host}/${query}`);
+  if (untested) console.log(`claude-restyle: ${env.CLAUDE_RESTYLE_NOTICE}`);
 
   const child = run(claude, args, env);
   if (options.open && hasScreen()) openWhenUp(port, url, child);

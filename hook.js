@@ -1,5 +1,5 @@
 // Preload for the stock Claude Code binary (a Bun standalone executable).
-// bin/claude-dom.js starts it; by hand that is
+// bin/claude-restyle.js starts it; by hand that is
 //
 //   BUN_OPTIONS="--preload /abs/path/hook.js" claude
 //
@@ -31,15 +31,15 @@ const PAGE_DIR = path.join(__dirname, "page");
 
 // What the launcher passes. Children (hooks, the Bash tool, bun scripts) must
 // not inherit the preload or the page's token.
-const port = Number(process.env.CC_DOM_PORT || 4777);
-const extraHost = process.env.CC_DOM_HOST || ""; // a host name the page may also be reached through
-const token = process.env.CC_DOM_TOKEN || ""; // required on every request when set
-const userDir = process.env.CC_DOM_USER_DIR || ""; // the user's own theme.css and logo.svg
-const notice = process.env.CC_DOM_NOTICE || "";
-const probeReport = process.env.CC_DOM_PROBE || "";
-if (process.env.CC_DOM_BUN_OPTIONS) process.env.BUN_OPTIONS = process.env.CC_DOM_BUN_OPTIONS;
+const port = Number(process.env.CLAUDE_RESTYLE_PORT || 4777);
+const extraHost = process.env.CLAUDE_RESTYLE_HOST || ""; // a host name the page may also be reached through
+const token = process.env.CLAUDE_RESTYLE_TOKEN || ""; // required on every request when set
+const userDir = process.env.CLAUDE_RESTYLE_USER_DIR || ""; // the user's own theme.css and logo.svg
+const notice = process.env.CLAUDE_RESTYLE_NOTICE || "";
+const probeReport = process.env.CLAUDE_RESTYLE_PROBE || "";
+if (process.env.CLAUDE_RESTYLE_BUN_OPTIONS) process.env.BUN_OPTIONS = process.env.CLAUDE_RESTYLE_BUN_OPTIONS;
 else delete process.env.BUN_OPTIONS;
-for (const name of ["CC_DOM_BUN_OPTIONS", "CC_DOM_TOKEN", "CC_DOM_PROBE"]) delete process.env[name];
+for (const name of ["CLAUDE_RESTYLE_BUN_OPTIONS", "CLAUDE_RESTYLE_TOKEN", "CLAUDE_RESTYLE_PROBE"]) delete process.env[name];
 
 // With the alternate screen off, Claude Code keeps the whole transcript in the
 // tree as one column with no scroll boxes, so the page can flow and scroll like
@@ -57,12 +57,12 @@ else if (interactive) activate();
 function activate() {
   const cache = buildCache();
   if (!cache) {
-    console.error("[claude-code-dom] renderer chunk not found; running unmodified");
+    console.error("[claude-code-restyle] renderer chunk not found; running unmodified");
     return;
   }
   const rewritten = new Set(cache.rewritten);
   Bun.plugin({
-    name: "claude-code-dom",
+    name: "claude-code-restyle",
     setup(build) {
       // Only dynamic import() and require() reach resolver plugins inside a
       // standalone executable; static imports between embedded chunks do not.
@@ -73,8 +73,8 @@ function activate() {
       });
     },
   });
-  globalThis.__ccDomWrap = (createReconciler) => (config) => createReconciler(wrap(config));
-  globalThis.__ccDomCursor = (declaration) => {
+  globalThis.__ccRestyleWrap = (createReconciler) => (config) => createReconciler(wrap(config));
+  globalThis.__ccRestyleCursor = (declaration) => {
     cursor = declaration && { node: new WeakRef(declaration.node), x: declaration.relativeX, y: declaration.relativeY };
     queueMicrotask(() => {
       pending.push({ op: "cursor", cursor: cursorState() });
@@ -92,7 +92,7 @@ function activate() {
 function buildCache() {
   const stat = fs.statSync(process.execPath);
   const key = `${path.basename(fs.realpathSync(process.execPath))}-${stat.size}-${Math.floor(stat.mtimeMs)}-p${PATCH_VERSION}`;
-  const caches = path.join(os.homedir(), ".cache", "claude-code-dom");
+  const caches = path.join(os.homedir(), ".cache", "claude-code-restyle");
   const dir = path.join(caches, key);
   const manifest = path.join(dir, "manifest.json");
   if (fs.existsSync(manifest)) {
@@ -134,14 +134,14 @@ function buildCache() {
       .replace(SPECIFIER, (whole, target) => (rewritten.has(target) ? path.join(dir, target) : whole));
     if (name === renderer) {
       source = source
-        .replace(ANCHOR, "=globalThis.__ccDomWrap($1.default)({getRootHostContext:")
+        .replace(ANCHOR, "=globalThis.__ccRestyleWrap($1.default)({getRootHostContext:")
         // Optional: the text cursor is declared to the renderer, not kept in the tree.
-        .replace(CURSOR_ANCHOR, "this.cursorDeclaration=$1;globalThis.__ccDomCursor($1)}");
+        .replace(CURSOR_ANCHOR, "this.cursorDeclaration=$1;globalThis.__ccRestyleCursor($1)}");
     }
     // Optional: without it, code blocks and prose are not told apart.
     source = source.replace(BLOCK_ANCHOR, (_whole, margin, kind, width) => {
       blocks = true;
-      return `{marginTop:${margin},maxWidth:${kind}==="prose"?${width}:void 0,ccDomBlock:${kind},children:`;
+      return `{marginTop:${margin},maxWidth:${kind}==="prose"?${width}:void 0,ccRestyleBlock:${kind},children:`;
     });
     fs.writeFileSync(path.join(dir, name), source);
   }
@@ -317,9 +317,9 @@ function describe(props, put) {
   put("subkind", props.message?.subtype);
   put("part", part?.type);
   put("tool", part?.type === "tool_use" ? part.name : undefined);
-  // ccDomBlock is "prose", "code", "list" or "block"; a "block" holds one
+  // ccRestyleBlock is "prose", "code", "list" or "block"; a "block" holds one
   // component whose token says whether it is a table or a blockquote.
-  const block = props.ccDomBlock === "block" ? props.children?.props?.token?.type ?? "block" : props.ccDomBlock;
+  const block = props.ccRestyleBlock === "block" ? props.children?.props?.token?.type ?? "block" : props.ccRestyleBlock;
   put("md", props.token?.type ?? props.item?.type ?? block);
   put("lang", props.token?.lang);
   if (typeof props.cursorOffset === "number" && typeof props.commitEdit === "function") put("kind", "prompt-input");
@@ -375,7 +375,7 @@ function flush() {
 
 const LOCAL_HOSTS = new Set([`127.0.0.1:${port}`, `localhost:${port}`]);
 const knownHost = (host) => LOCAL_HOSTS.has(host) || (extraHost !== "" && host === extraHost);
-const COOKIE = `ccdom-${port}`; // cookies ignore ports, and each session has its own token
+const COOKIE = `restyle-${port}`; // cookies ignore ports, and each session has its own token
 const digest = (text) => crypto.createHash("sha256").update(text).digest();
 
 // The socket is a keyboard into the session, so only this page may use it:
@@ -389,13 +389,13 @@ function refuse(request, url) {
   }
   if (token === "") {
     const proxied = ["forwarded", "x-forwarded-for", "x-forwarded-host"].some((name) => request.headers.has(name));
-    return proxied ? new Response("This page is only served to its own machine. To reach it through a proxy, start claude-dom with --dom-host <name>.", { status: 403 }) : null;
+    return proxied ? new Response("This page is only served to its own machine. To reach it through a proxy, start claude-restyle with --ui-host <name>.", { status: 403 }) : null;
   }
   // Reachable from elsewhere: the link's token is required, and kept in a
   // cookie after the first visit so it does not stay in the address bar.
   const fromLink = url.searchParams.get("token");
   const given = fromLink ?? new RegExp(`(?:^|; )${COOKIE}=([^;]+)`).exec(request.headers.get("cookie") || "")?.[1] ?? "";
-  if (!crypto.timingSafeEqual(digest(given), digest(token))) return new Response("This link needs its token. Use the one claude-dom printed when it started.", { status: 403 });
+  if (!crypto.timingSafeEqual(digest(given), digest(token))) return new Response("This link needs its token. Use the one claude-restyle printed when it started.", { status: 403 });
   if (fromLink === null) return null;
   url.searchParams.delete("token");
   const secure = request.headers.get("x-forwarded-proto") === "https" ? "; Secure" : "";

@@ -92,7 +92,7 @@ html { box-sizing: border-box; padding-top: var(--bar-h); }
    what the page can scroll to. */
 #probe { position: fixed; top: 0; left: 0; visibility: hidden; white-space: pre; }
 
-/* Flow mode (./claude-dom --flow): the app is one column with the whole
+/* Flow mode (the default; --ui-grid turns it off): the app is one column with the whole
    transcript in it, so the page is a document. It scrolls natively, takes
    the width it is given, and any section may be resized by a theme. */
 :root[data-mode="flow"] body { height: auto; min-height: 100%; display: flex; flex-direction: column; }

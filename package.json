@@ -1,10 +1,10 @@
 {
-  "name": "claude-code-dom",
+  "name": "claude-code-restyle",
   "version": "0.1.0",
   "description": "Claude Code drawn as a web page: run the CLI you already have, see and use it in a browser, restyle it with CSS",
   "bin": {
-    "claude-dom": "bin/claude-dom.js",
-    "claude-code-dom": "bin/claude-dom.js"
+    "claude-restyle": "bin/claude-restyle.js",
+    "claude-code-restyle": "bin/claude-restyle.js"
   },
   "files": [
     "bin/",
@@ -17,10 +17,10 @@
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/montaguegabe/claude-code-dom.git"
+    "url": "git+https://github.com/montaguegabe/claude-code-restyle.git"
   },
-  "homepage": "https://github.com/montaguegabe/claude-code-dom#readme",
-  "bugs": "https://github.com/montaguegabe/claude-code-dom/issues",
+  "homepage": "https://github.com/montaguegabe/claude-code-restyle#readme",
+  "bugs": "https://github.com/montaguegabe/claude-code-restyle/issues",
   "author": "Gabe Montague",
   "keywords": [
     "claude",

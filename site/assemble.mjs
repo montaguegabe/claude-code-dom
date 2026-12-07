@@ -12,7 +12,7 @@ import { writeDocs } from "./docs/write.mjs";
 
 const here = path.dirname(new URL(import.meta.url).pathname);
 const dist = path.join(here, "dist");
-const video = path.join(here, "..", "explainer", "build", "claude-code-dom-explainer.mp4");
+const video = path.join(here, "..", "explainer", "build", "claude-code-restyle-explainer.mp4");
 
 if (!fs.existsSync(video)) {
   console.error("The explainer video is missing. Build it first: see ../explainer/README.md");

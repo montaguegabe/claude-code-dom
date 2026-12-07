@@ -3,8 +3,8 @@
 // attaches the host name below, creating its DNS record and certificate in the
 // zone. Nothing here takes effect until that command is run.
 {
-  "name": "claude-code-dom-site",
+  "name": "claude-code-restyle-site",
   "compatibility_date": "2026-12-01",
   "assets": { "directory": "./dist" },
-  "routes": [{ "pattern": "claude-code-dom.gabemontague.com", "custom_domain": true }]
+  "routes": [{ "pattern": "claude-code-restyle.gabemontague.com", "custom_domain": true }]
 }
