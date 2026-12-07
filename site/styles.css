@@ -137,17 +137,18 @@ h1 {
 .win video, .win img { width: 100%; }
 
 /* ----------------------------------------------------------------- replay
- * Left: the terminal, and under it the box that restyles the page. Right: the
+ * Left: the terminal, and under it the buttons that restyle the page. Right: the
  * page itself. Every height here is fixed by the layout, so nothing moves
  * while the session plays. */
 .replay {
-  display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-areas: "head head" "term web" "restyle web";
-  grid-template-rows: auto auto auto; gap: 22px; align-items: start; padding-bottom: 12px;
+  display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-areas: "head head" "left web";
+  gap: 22px; align-items: start; padding-bottom: 12px;
 }
 .replay-head { grid-area: head; display: grid; gap: 8px; max-width: 78ch; }
 .replay-head h2 { font-size: 1.18rem; line-height: 1.3; letter-spacing: -0.01em; }
 .replay-head p { font-size: 0.95rem; color: var(--muted); }
 #update-count { font-variant-numeric: tabular-nums; color: var(--fg); font-weight: 600; }
+.replay-left { grid-area: left; display: flex; flex-direction: column; gap: 22px; min-width: 0; }
 .term { grid-area: term; }
 /* The terminal's 96 columns always fill the frame: the type is sized from the
    frame's width (0.6025em is the advance of the usual monospace faces). */
@@ -187,7 +188,7 @@ h1 {
 .demo-progress { flex: 1; min-width: 48px; height: 3px; border-radius: 2px; overflow: hidden; background: color-mix(in srgb, var(--fg) 12%, transparent); }
 .demo-progress i { display: block; height: 100%; background: var(--accent); transform: scaleX(0); transform-origin: 0 50%; }
 
-/* The box that restyles it. */
+/* The buttons that restyle it. */
 .restyle { grid-area: restyle; display: grid; gap: 10px; scroll-margin-top: calc(var(--bar-h) + 20px); }
 .restyle > p { font-size: 0.95rem; color: var(--muted); }
 .look-buttons { display: flex; flex-wrap: wrap; gap: 6px; }
@@ -197,13 +198,6 @@ h1 {
 }
 .look-buttons button:hover { background: var(--tint); color: var(--fg); }
 .look-buttons button[aria-pressed="true"] { background: color-mix(in srgb, var(--accent) 10%, var(--bg)); border-color: color-mix(in srgb, var(--accent) 30%, transparent); color: var(--accent-ink); }
-.restyle label { font-size: 12.5px; color: var(--muted); }
-#restyle-css {
-  display: block; width: 100%; margin: 0; padding: 12px 16px; resize: vertical; min-height: 5em;
-  border: 1px solid var(--line); border-radius: 12px; background: var(--tint); color: var(--fg);
-  font: 12.5px/1.65 var(--mono); font-variant-ligatures: none; tab-size: 2; white-space: pre; overflow: auto;
-}
-#restyle-css:focus-visible { outline-offset: 0; border-radius: 12px; }
 
 /* What only works with the script is not offered without it. */
 :root:not(.js) .needs-js { display: none; }
@@ -315,6 +309,7 @@ footer .mark { font-size: 13px; }
   /* One column. The page gets a height of its own that leaves some of this
      page around it, so there is always somewhere to scroll past it. */
   .replay { grid-template-columns: minmax(0, 1fr); grid-template-areas: "head" "term" "web" "restyle"; gap: 18px; }
+  .replay-left { display: contents; } /* so the buttons can come after the browser */
   .web { position: static; height: auto; min-height: 0; }
   .demo-view { flex: none; height: min(600px, 66svh); }
 }
@@ -333,7 +328,6 @@ footer .mark { font-size: 13px; }
   .term-screen { overflow-x: auto; }
   #term { font-size: calc(100cqw / 64 / 0.6025); width: max-content; overflow: visible; }
   :not(pre) > code { white-space: normal; overflow-wrap: anywhere; }
-  #restyle-css { font-size: 16px; line-height: 1.5; } /* smaller type makes a phone zoom in on the box */
   /* The options table: each option above what it does. */
   .md-table thead { display: none; }
   .md-table :is(tr, td) { display: block; }

@@ -23,7 +23,7 @@ The site is published on GitHub Pages from this repository's `gh-pages` branch, 
 
 Neither is kept here as a copy; both are written into `dist/` from their sources each time the site is assembled.
 
-- `dist/demo/` is the product's own page (`../page/`, unchanged) with two files from `demo/` added: `replay.js` stands in for the socket and feeds the page a recorded session (`assets/recording.json`), and `demo.css` hides the one button a recording cannot answer. The home page shows it in a frame, drives it from the same clock as the terminal text beside it, and applies whatever is in its CSS box after `theme.css`.
+- `dist/demo/` is the product's own page (`../page/`, unchanged) with two files from `demo/` added: `replay.js` stands in for the socket and feeds the page a recorded session (`assets/recording.json`), and `demo.css` hides the one button a recording cannot answer. The home page shows it in a frame, drives it from the same clock as the terminal text beside it, and adds the chosen look's CSS after `theme.css`.
 - `dist/docs/` is `../README.md` drawn in the site's look by `docs/write.mjs`, which reads the small part of Markdown the README uses. A link to the explainer video on a line of its own becomes the video itself. To change the documentation, change the README.
 
 ## Where the pictures come from

@@ -59,15 +59,28 @@
 
 <section class="replay wrap" aria-labelledby="replay-title">
   <div class="replay-head">
-    <h2 id="replay-title">A real session, replayed by the real page code</h2>
-    <p>It drew this from the <span id="update-count">2,110</span> updates Claude Code sent.</p>
+    <h2 id="replay-title">The same session in the terminal and in the browser</h2>
+    <p>The browser side runs the page code you get when you install it, replaying the <span id="update-count">2,110</span> updates Claude Code sent during a recorded session.</p>
   </div>
-  <figure class="win term">
-    <figcaption class="winbar"><i></i><i></i><i></i><span>Terminal · claude · 96 × 30</span></figcaption>
-    <div class="term-screen" tabindex="0" aria-label="The terminal's text during the recorded session"><pre id="term" aria-hidden="true"></pre></div>
-  </figure>
+  <div class="replay-left">
+    <figure class="win term">
+      <figcaption class="winbar"><i></i><i></i><i></i><span>Terminal · claude · 96 × 30</span></figcaption>
+      <div class="term-screen" tabindex="0" aria-label="The terminal's text during the recorded session"><pre id="term" aria-hidden="true"></pre></div>
+    </figure>
+    <div class="restyle needs-js" id="restyle">
+      <h3>Restyle it here</h3>
+      <p>Blue serif is one CSS rule. Green screen is 27 lines.</p>
+      <div class="look-buttons" id="looks" role="group" aria-label="Looks">
+        <button type="button" data-look="bundled" aria-pressed="false">Bundled</button>
+        <button type="button" data-look="dark" aria-pressed="false">Bundled, dark</button>
+        <button type="button" data-look="plain" aria-pressed="false">theme.css off</button>
+        <button type="button" data-look="serif" aria-pressed="false">Blue serif</button>
+        <button type="button" data-look="phosphor" aria-pressed="false">Green screen</button>
+      </div>
+    </div>
+  </div>
   <figure class="win web">
-    <figcaption class="winbar"><i></i><i></i><i></i><span>Browser · the recording, drawn by the page's own code</span></figcaption>
+    <figcaption class="winbar"><i></i><i></i><i></i><span>Browser · claude-restyle</span></figcaption>
     <div class="demo-view" id="demo-view">
       <noscript><img src="assets/session-end.webp" width="1350" height="1350" alt="The browser page at the end of the session: a message bubble, a tool call with its output, a reply with a table and a code block, and the prompt card at the bottom."></noscript>
     </div>
@@ -77,22 +90,9 @@
       <span class="demo-progress" aria-hidden="true"><i id="replay-progress"></i></span>
     </div>
   </figure>
-  <div class="restyle needs-js" id="restyle">
-    <h3>Restyle it here</h3>
-    <p>Pick a look or write your own CSS. The page changes as you type.</p>
-    <div class="look-buttons" id="looks" role="group" aria-label="Looks">
-      <button type="button" data-look="bundled" aria-pressed="false">Bundled</button>
-      <button type="button" data-look="dark" aria-pressed="false">Bundled, dark</button>
-      <button type="button" data-look="plain" aria-pressed="false">theme.css off</button>
-      <button type="button" data-look="serif" aria-pressed="false">Blue serif</button>
-      <button type="button" data-look="phosphor" aria-pressed="false">Green screen</button>
-    </div>
-    <label for="restyle-css">Added after <code>theme.css</code></label>
-    <textarea id="restyle-css" rows="10" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" wrap="off" placeholder="/* your CSS */"></textarea>
-  </div>
 </section>
 
-<!-- The looks: what each button puts in the box. data-mode is the page's light or dark, data-theme="off" its theme.css button. -->
+<!-- The looks: the CSS each button adds after theme.css. data-mode is the page's light or dark, data-theme="off" its theme.css button. -->
 <script type="text/css" data-look="bundled" data-mode="light"></script>
 <script type="text/css" data-look="dark" data-mode="dark"></script>
 <script type="text/css" data-look="plain" data-theme="off"></script>
@@ -131,7 +131,7 @@ body {
 
 <section id="video" class="wrap section">
   <div class="section-head">
-    <h2>How it works, in three minutes</h2>
+    <h2>A three-minute video on how it works</h2>
   </div>
   <figure class="win film">
     <video controls preload="none" poster="assets/explainer-poster.webp" width="1920" height="1080">
@@ -155,7 +155,7 @@ body {
     <li>
       <div class="step-text">
         <h3>The script copies what React tells the renderer</h3>
-        <p>React tells a renderer what to draw. The script copies each of those calls and still passes it on, so the terminal keeps working.</p>
+        <p>Claude Code's interface is a React app. The script copies each call React makes to its terminal renderer and still passes it on, so the terminal keeps working.</p>
       </div>
       <figure class="code-fig">
         <pre class="code"><code>{ "op": "create", "id": 110, "type": "#text", "text": "R " }
@@ -190,8 +190,8 @@ paste      →  \x1b[200~ … \x1b[201~</code></pre>
 
 <section id="document" class="wrap section">
   <div class="section-head">
-    <h2>The session as a document</h2>
-    <p>Every part of the conversation is tagged, so CSS can pick it out. Choose a selector to see what it matches.</p>
+    <h2>What CSS can select</h2>
+    <p>Every part of the conversation is tagged. Choose a selector to see what it matches.</p>
   </div>
   <div class="parts">
     <figure class="win shot" id="shot">
@@ -215,7 +215,7 @@ paste      →  \x1b[200~ … \x1b[201~</code></pre>
 <section id="theme" class="wrap section">
   <div class="section-head">
     <h2>One CSS file sets the look</h2>
-    <p>Your look lives in <code>~/.claude-restyle/theme.css</code>. Save it and every open page restyles at once.</p>
+    <p>Your look is <code>~/.claude-restyle/theme.css</code>. Save the file and every open page changes.</p>
   </div>
   <div class="theming">
     <div class="theming-text">
@@ -248,7 +248,7 @@ paste      →  \x1b[200~ … \x1b[201~</code></pre>
       <p>It prints the page's address and opens it in your browser. Other arguments go to <code>claude</code>.</p>
     </div>
     <div class="safety">
-      <h3>Kept to your machine</h3>
+      <h3>Security</h3>
       <ul>
         <li>The page is served on <code>127.0.0.1</code> only.</li>
         <li>Only its own page can connect. Other websites are refused.</li>

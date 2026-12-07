@@ -125,18 +125,16 @@ function playSession(session, page) {
   // The page's own Light/dark button changes this page with it.
   demo.document.getElementById("theme").addEventListener("click", () => chooseMode(demo.document.documentElement.dataset.theme));
   demo.document.getElementById("styled").addEventListener("click", showLook);
-  // The box may have been typed in while the demo was loading.
-  replay.restyle(box.value);
   view.classList.add("ready");
   showLook();
 }
 
 // ------------------------------------------------------------- restyling it
 
-// Each look is the CSS its button puts in the box, with the two things the
-// page's own buttons decide: light or dark, and theme.css on or off. The box is
-// applied to the demo after theme.css, on every keystroke.
-const box = document.getElementById("restyle-css");
+// Each look is the CSS its button adds, with the two things the page's own
+// buttons decide: light or dark, and theme.css on or off. The CSS is
+// applied to the demo after theme.css.
+let added = ""; // the CSS of the look last chosen
 const lookButtons = [...document.querySelectorAll("#looks button")];
 const looks = new Map([...document.querySelectorAll("script[data-look]")].map((source) =>
   [source.dataset.look, { css: source.textContent.trim(), mode: source.dataset.mode, themed: source.dataset.theme !== "off" }]));
@@ -146,7 +144,7 @@ function showLook() {
   if (!demo) return;
   for (const button of lookButtons) {
     const look = looks.get(button.dataset.look);
-    const on = box.value.trim() === look.css && demo.replay.themed === look.themed && (!look.mode || look.mode === mode());
+    const on = added === look.css && demo.replay.themed === look.themed && (!look.mode || look.mode === mode());
     button.setAttribute("aria-pressed", String(on));
   }
 }
@@ -154,18 +152,12 @@ for (const button of lookButtons) {
   button.addEventListener("click", () => {
     if (!demo) return;
     const look = looks.get(button.dataset.look);
-    box.value = look.css;
+    added = look.css;
     demo.replay.restyle(look.css, look.themed);
     if (look.mode && look.mode !== mode()) chooseMode(look.mode);
     showLook();
   });
 }
-box.addEventListener("input", () => {
-  if (!demo) return;
-  demo.replay.restyle(box.value);
-  showLook();
-});
-box.value = looks.get(mode() === "dark" ? "dark" : "bundled").css;
 
 // ------------------------------------------- selectors on the real screenshot
 
