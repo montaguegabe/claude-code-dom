@@ -22,7 +22,7 @@ It prints the page's address (`http://127.0.0.1:4777/`, or the next free port) a
 | Option | What it does |
 | --- | --- |
 | `--dom-grid` | Mirror the fullscreen terminal app cell for cell. The default is a flowing document; see [The document view](#the-document-view). |
-| `--dom-theme` | Create `~/.claude-dom/theme.css` if it is missing, print its path and exit. |
+| `--dom-theme` | Print the path of your theme file and exit. |
 | `--dom-port <n>` | Serve the page on this port instead of the first free one from 4777. |
 | `--dom-host <name>` | Also accept the page through this host name. See [From another device](#from-another-device). |
 | `--dom-no-open` | Do not open the page in a browser. It is also left closed when you are signed in over SSH. |
@@ -40,11 +40,9 @@ If a Claude Code update moves what the hook patches, `claude-dom` says so and st
 
 ### Your own look
 
-```sh
-claude-dom --dom-theme
-```
+The first run puts a copy of the bundled look at `~/.claude-dom/theme.css`. That file is yours: saving it restyles open pages at once, and since Claude Code is the thing running, you can ask it to do the editing: "make ~/.claude-dom/theme.css look like a paper notebook". A `logo.svg` in the same folder replaces the picture in the header. See [Styling](#styling) for what the file can reach.
 
-creates `~/.claude-dom/theme.css`, a copy of the bundled look that updates never overwrite. Saving it restyles open pages at once, and since Claude Code is the thing running, you can ask it to do the editing: "make ~/.claude-dom/theme.css look like a paper notebook". A `logo.svg` in the same folder replaces the picture in the header. See [Styling](#styling) for what the file can reach.
+Updates never overwrite your changes. While the file is still exactly the copy that was put there, a release with a newer look brings it up to date; from your first edit on it is left alone. Delete it to start again from the bundled look.
 
 ### From another device
 
@@ -95,7 +93,7 @@ To tell code blocks from prose, the launcher also passes `--settings '{"maxProse
 
 ## Styling
 
-`theme.css` (yours in `~/.claude-dom/` if you made one, otherwise the bundled `page/theme.css`) is loaded after the built-in styles, and saving it restyles open pages immediately (the `theme.css` button in the page turns it off for comparison). The file's header comment lists the selector hooks. The rule of thumb in grid mode: the app lays itself out on a character grid and clicks are mapped back through that grid, so anything that only paints is free (colours, radius, shadows, gradients, transitions), anything that resizes every cell together is fine (font, font size, `--rh`, body padding), and resizing individual elements makes the page drift from the layout the app believes in. In flow mode that last limit is gone: the second half of `theme.css` gives each kind of section its own spacing and type.
+`theme.css` (yours in `~/.claude-dom/`, which starts as a copy of the bundled `page/theme.css`) is loaded after the built-in styles, and saving it restyles open pages immediately (the `theme.css` button in the page turns it off for comparison). The file's header comment lists the selector hooks. The rule of thumb in grid mode: the app lays itself out on a character grid and clicks are mapped back through that grid, so anything that only paints is free (colours, radius, shadows, gradients, transitions), anything that resizes every cell together is fine (font, font size, `--rh`, body padding), and resizing individual elements makes the page drift from the layout the app believes in. In flow mode that last limit is gone: the second half of `theme.css` gives each kind of section its own spacing and type.
 
 Every colour the app uses is routed through a custom property, so `rgb(215,119,87)` can be remapped with `--c-215-119-87`. Runs of box-drawing and block characters are stretched to the row height, so tables and the logo stay solid when rows get taller.
 

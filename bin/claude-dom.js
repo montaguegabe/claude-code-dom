@@ -20,7 +20,7 @@ const USAGE = `claude-dom ${pkg.version}: Claude Code, drawn as a web page
 
   --dom-grid          mirror the fullscreen terminal app cell for cell
                       (the default is a flowing document you can restyle)
-  --dom-theme         create ${tilde(path.join(userDir, "theme.css"))} if it is missing, print its path and exit
+  --dom-theme         print the path of your theme file and exit
   --dom-port <n>      serve the page on this port (default: the first free one from ${FIRST_PORT})
   --dom-host <name>   also accept the page through this host name (with its port, if
                       it has one), for a tunnel or proxy you run yourself; the link
@@ -28,7 +28,9 @@ const USAGE = `claude-dom ${pkg.version}: Claude Code, drawn as a web page
   --dom-no-open       do not open the page in a browser
   --dom-help          this text
 
-The page is served on 127.0.0.1 only. CLAUDE_BIN names another claude to run.`;
+The look is yours to change: ${tilde(path.join(userDir, "theme.css"))} is made on the first run, and
+saving it restyles open pages at once. The page is served on 127.0.0.1 only.
+CLAUDE_BIN names another claude to run.`;
 
 function tilde(file) {
   return file.startsWith(os.homedir() + path.sep) ? "~" + file.slice(os.homedir().length) : file;
@@ -62,14 +64,20 @@ function parse(argv) {
 
 // ------------------------------------------------------------------ steps
 
-// Your own copy of the look, outside the package so updates never replace it.
-function createTheme() {
-  const file = path.join(userDir, "theme.css");
-  if (!fs.existsSync(file)) {
+// Your own copy of the look, outside the package so updates never replace
+// your changes. It is made on the first run. For as long as it is exactly what
+// we wrote there, a release with a newer look brings it up to date.
+function ownTheme() {
+  const file = path.join(userDir, "theme.css"), stamp = path.join(userDir, ".bundled-theme");
+  const hash = (data) => crypto.createHash("sha256").update(data).digest("hex");
+  const bundled = fs.readFileSync(path.join(root, "page", "theme.css"));
+  const untouched = fs.existsSync(file) && fs.existsSync(stamp) && hash(fs.readFileSync(file)) === fs.readFileSync(stamp, "utf8");
+  if (!fs.existsSync(file) || (untouched && hash(bundled) !== fs.readFileSync(stamp, "utf8"))) {
     fs.mkdirSync(userDir, { recursive: true });
-    fs.copyFileSync(path.join(root, "page", "theme.css"), file);
+    fs.writeFileSync(file, bundled);
+    fs.writeFileSync(stamp, hash(bundled));
   }
-  console.log(file);
+  return file;
 }
 
 function findClaude() {
@@ -155,7 +163,7 @@ const finished = (child) => new Promise((resolve) => child.on("exit", (code, sig
 async function main() {
   const { options, rest } = parse(process.argv.slice(2));
   if (options.help) return console.log(USAGE);
-  if (options.theme) return createTheme();
+  if (options.theme) return console.log(ownTheme());
   if (process.platform === "win32") fail("Windows is not supported yet.");
 
   const claude = findClaude();
@@ -199,6 +207,7 @@ async function main() {
   }
 
   console.log(`claude-dom: ${url}`);
+  console.log(`claude-dom: the look is ${tilde(ownTheme())}`);
   if (options.host) console.log(`claude-dom: https://${options.host}/${query}`);
   if (untested) console.log(`claude-dom: ${env.CC_DOM_NOTICE}`);
 

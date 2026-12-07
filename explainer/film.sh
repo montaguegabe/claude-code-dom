@@ -1,6 +1,6 @@
 #!/bin/bash
 # Films the footage for the video. Starts a throwaway Claude Code session from
-# a copy of the page's files, with no theme folder of its own, so the look can
+# a copy of the page's files, with a theme folder of its own, so the look can
 # be changed while filming without touching the repository or your own theme,
 # then runs footage.mjs against it.
 #
@@ -38,5 +38,5 @@ tmux new-session -d -s "$session" -x 96 -y 30 -c "$demo" \
   "env -u CLAUDECODE -u CLAUDE_CODE_ENTRYPOINT -u CLAUDE_CODE_CHILD_SESSION -u CLAUDE_CODE_SSE_PORT CC_DOM_USER_DIR='$app/user' node '$app/bin/claude-dom.js' --dom-no-open --dom-port $port --model sonnet"
 until listening; do sleep 0.5; done
 sleep 3
-node "$here/footage.mjs" --port "$port" --tmux "$session" --theme "$app/page/theme.css"
+node "$here/footage.mjs" --port "$port" --tmux "$session" --theme "$app/user/theme.css"
 tmux kill-session -t "$session"
