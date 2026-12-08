@@ -286,12 +286,6 @@ pre.code {
 .safety li { font-size: 0.95rem; color: var(--muted); max-width: 58ch; }
 .safety li b { color: var(--fg); }
 
-/* Limits: terms and what they mean, nothing dressed up. */
-.limits { display: grid; border-bottom: 1px solid var(--line); }
-.limits > div { display: grid; grid-template-columns: minmax(0, 0.42fr) minmax(0, 1fr); gap: 6px 36px; padding-block: 16px; border-top: 1px solid var(--line); }
-.limits dt { font-weight: 600; }
-.limits dd { color: var(--muted); max-width: 64ch; }
-
 footer { padding-block: clamp(56px, 9vw, 96px) 48px; display: grid; gap: 8px; font-size: 13.5px; color: var(--muted); }
 footer p { max-width: 78ch; }
 footer .mark { font-size: 13px; }
@@ -327,7 +321,6 @@ footer .mark { font-size: 13px; }
   .docs-contents b { grid-column: 1 / -1; }
   .steps li { grid-template-columns: 1.6rem minmax(0, 1fr); }
   .steps li > :not(.step-text) { grid-column: 2; }
-  .limits > div { grid-template-columns: minmax(0, 1fr); }
 }
 @media (max-width: 560px) {
   /* 96 columns would be too small to read: show the first 64 and let the rest scroll. */
