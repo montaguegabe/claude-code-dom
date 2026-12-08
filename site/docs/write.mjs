@@ -26,10 +26,14 @@ function inline(text) {
 const VIDEO = /^\[([^\]]+)\]\(\S+\/(claude-code-restyle-explainer\.mp4)\)$/;
 const video = (label, file) => `<figure class="win film"><video controls preload="none" poster="../assets/explainer-poster.webp" width="1920" height="1080" aria-label="${escape(label)}"><source src="../media/${file}" type="video/mp4"></video></figure>`;
 
+// An image on a line of its own. It keeps the path the README gives it, so the
+// file is copied to the same place under the page (see writeDocs).
+const IMAGE = /^!\[([^\]]*)\]\(([^)\s:]+)\)$/;
+
 // The part of Markdown the README uses: headings, paragraphs, fenced code,
-// tables, and lists one level deep.
+// tables, images, and lists one level deep.
 function render(markdown) {
-  const lines = markdown.split("\n"), html = [], contents = [];
+  const lines = markdown.split("\n"), html = [], contents = [], images = [];
   const cells = (line) => line.trim().replace(/^\||\|$/g, "").split("|").map((cell) => inline(cell.trim()));
   for (let at = 0; at < lines.length; at++) {
     const line = lines[at];
@@ -57,11 +61,15 @@ function render(markdown) {
       html.push(`<${tag}>${items.join("")}</${tag}>`);
     } else if (VIDEO.test(line)) {
       html.push(video(...VIDEO.exec(line).slice(1)));
+    } else if (IMAGE.test(line)) {
+      const [, label, file] = IMAGE.exec(line);
+      images.push(file);
+      html.push(`<figure class="shot"><img src="${escape(file)}" alt="${escape(label)}" loading="lazy"></figure>`);
     } else {
       html.push(`<p>${inline(line)}</p>`);
     }
   }
-  return { html: html.join("\n"), contents };
+  return { html: html.join("\n"), contents, images };
 }
 
 // The home page's document with its <main> replaced. Each change is tied to a
@@ -88,7 +96,11 @@ function shell(home, body, contents) {
 }
 
 export function writeDocs(dir, home) {
-  const { html, contents } = render(fs.readFileSync(readme, "utf8"));
+  const { html, contents, images } = render(fs.readFileSync(readme, "utf8"));
   fs.mkdirSync(dir, { recursive: true });
+  for (const file of images) {
+    fs.mkdirSync(path.dirname(path.join(dir, file)), { recursive: true });
+    fs.copyFileSync(path.join(path.dirname(readme), file), path.join(dir, file));
+  }
   fs.writeFileSync(path.join(dir, "index.html"), shell(home, html, contents));
 }

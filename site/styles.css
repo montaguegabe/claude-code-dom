@@ -304,6 +304,7 @@ footer .mark { font-size: 13px; }
 .docs-text ul { list-style: disc; }
 .docs-text ol { list-style: decimal; }
 .docs-text :not(pre) > code { white-space: normal; overflow-wrap: anywhere; }
+.docs-text .shot img { display: block; width: 100%; max-width: 960px; height: auto; }
 
 @media (max-width: 960px) {
   /* One column. The page gets a height of its own that leaves some of this

@@ -2,6 +2,8 @@
 
 The Claude Code CLI is the most capable coding agent I have used, and it looks like every other terminal app: one font, one size, tables drawn with box characters. claude-code-restyle keeps that CLI and draws its interface a second time in a browser, as real HTML elements that one CSS file restyles.
 
+![Claude Code drawn as a page in a window of its own, in a dark theme: the welcome header, two prompts with a reply, and the plugins panel](assets/screenshot.png)
+
 It runs the Claude Code you already have and renders its React tree in the page, without modifying the binary. The terminal keeps working; the page is a live view of the same app that you can type, paste, scroll and click in.
 
 There is a [live demo you can restyle in your browser](https://claude-code-restyle.gabemontague.com/).
