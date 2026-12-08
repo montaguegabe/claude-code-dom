@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>claude-code-restyle documentation</title>
+<meta name="description" content="The Claude Code CLI, drawn in your browser as real HTML. Style it however you want with one CSS file.">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#faf8f3" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#1c1b19" media="(prefers-color-scheme: dark)">
+<meta property="og:type" content="website">
+<meta property="og:title" content="claude-code-restyle">
+<meta property="og:description" content="The Claude Code CLI, drawn in your browser as real HTML. One CSS file restyles it.">
+<meta property="og:url" content="https://claude-code-restyle.gabemontague.com/docs/">
+<meta property="og:image" content="https://claude-code-restyle.gabemontague.com/assets/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="canonical" href="https://claude-code-restyle.gabemontague.com/docs/">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../styles.css">
+<!-- A saved light or dark choice is applied before the first paint. What needs the script is only shown with it. -->
+<script>document.documentElement.classList.add("js"); try { const saved = localStorage.getItem("restyle-site-theme"); if (saved) document.documentElement.dataset.theme = saved; } catch {}</script>
+</head>
+<body>
+
+<header id="bar">
+  <a class="mark" href="../" aria-label="claude-code-restyle, top of page">claude-code-<b>restyle</b></a>
+  <nav aria-label="Sections">
+    <a href="../#video">Video</a>
+    <a href="../#how">How it works</a>
+    <a href="../#theme">Theming</a>
+    <a href="../#install">Install</a>
+    <a href="./">Docs</a>
+  </nav>
+  <span class="bar-end">
+    <a href="https://github.com/montaguegabe/claude-code-restyle">GitHub</a>
+  </span>
+</header>
+
+<main id="top" class="wrap docs">
+<nav class="docs-contents" aria-label="On this page"><b>On this page</b><a href="#run">Run</a><a href="#how-it-works">How it works</a><a href="#the-document-view">The document view</a><a href="#styling">Styling</a><a href="#limits">Limits</a><a href="#license">License</a></nav>
+<article class="docs-text">
+<h1>claude-code-restyle</h1>
+<p>The Claude Code CLI is the most capable coding agent I have used, and it looks like every other terminal app: one font, one size, tables drawn with box characters. claude-code-restyle keeps that CLI and draws its interface a second time in a browser, as real HTML elements that one CSS file restyles.</p>
+<p>It runs the Claude Code you already have and renders its React tree in the page, without modifying the binary. The terminal keeps working; the page is a live view of the same app that you can type, paste, scroll and click in.</p>
+<p>There is a <a href="https://claude-code-restyle.gabemontague.com/">live demo you can restyle in your browser</a>.</p>
+<p>This is an unofficial project. It is not affiliated with or endorsed by Anthropic.</p>
+<h2 id="run">Run</h2>
+<pre class="code"><code>npx claude-code-restyle</code></pre>
+<p>or install it once and use the <code>claude-restyle</code> command:</p>
+<pre class="code"><code>npm install -g claude-code-restyle
+claude-restyle</code></pre>
+<p>It prints the page's address (<code>http://127.0.0.1:4777/</code>, or the next free port) and opens it in your browser. Every argument that does not start with <code>--ui-</code> is passed to <code>claude</code>, so <code>claude-restyle --model sonnet --continue</code> works as you would expect. Running plain <code>claude</code> is unaffected.</p>
+<div class="table-scroll"><table class="md-table"><thead><tr><th>Option</th><th>What it does</th></tr></thead><tbody><tr><td><code>--ui-grid</code></td><td>Mirror the fullscreen terminal app cell for cell. The default is a flowing document; see <a href="#the-document-view">The document view</a>.</td></tr><tr><td><code>--ui-theme</code></td><td>Print the path of your theme file and exit.</td></tr><tr><td><code>--ui-port &lt;n&gt;</code></td><td>Serve the page on this port instead of the first free one from 4777.</td></tr><tr><td><code>--ui-host &lt;name&gt;</code></td><td>Also accept the page through this host name. See <a href="#from-another-device">From another device</a>.</td></tr><tr><td><code>--ui-no-open</code></td><td>Do not open the page in a browser. It is also left closed when you are signed in over SSH.</td></tr><tr><td><code>--ui-help</code></td><td>List these options.</td></tr></tbody></table></div>
+<p><code>CLAUDE_BIN</code> names another <code>claude</code> to run.</p>
+<h3 id="what-it-needs">What it needs</h3>
+<ul><li>The native Claude Code install (the single executable that <code>claude install</code> or the install script gives you), signed in as usual. The older npm install runs on Node and cannot be hooked.</li><li>Node 18 or later, for the launcher.</li><li>macOS or Linux. Day-to-day use has only been on macOS; on Linux it has been checked as far as starting and drawing the first screens (Debian, arm64). Windows is not supported yet.</li></ul>
+<p>If a Claude Code update moves what the hook patches, <code>claude-restyle</code> says so and starts plain <code>claude</code> instead. If the update is merely newer than the last one this release was tested with, the page says so in its top bar and carries on.</p>
+<h3 id="mac-app">Mac app</h3>
+<p>There is also a Mac app for Apple silicon: <a href="https://claude-code-restyle-downloads.s3.amazonaws.com/Claude-Code-Restyle-mac-arm64.dmg">download the disk image</a>. It asks for a folder, runs Claude Code there and shows the session in a window of its own. File &gt; New Window starts another session. It needs the same two things as the command, Claude Code and Node, and uses the same <code>~/.claude-restyle/theme.css</code>. Its source is in [<code>app/</code>](app/).</p>
+<h3 id="your-own-look">Your own look</h3>
+<p>The first run puts a copy of the bundled look at <code>~/.claude-restyle/theme.css</code>. That file is yours: saving it restyles open pages at once, and since Claude Code is the thing running, you can ask it to do the editing: &quot;make ~/.claude-restyle/theme.css look like a paper notebook&quot;. A <code>logo.svg</code> in the same folder replaces the picture in the header. See <a href="#styling">Styling</a> for what the file can reach.</p>
+<p>Updates never overwrite your changes. While the file is still exactly the copy that was put there, a release with a newer look brings it up to date; from your first edit on it is left alone. Delete it to start again from the bundled look.</p>
+<h3 id="from-another-device">From another device</h3>
+<p>The page is a keyboard into your Claude Code session, so the server listens on <code>127.0.0.1</code> only and answers only its own page: a request with another site's <code>Origin</code>, another <code>Host</code>, or a proxy's forwarding headers is refused.</p>
+<p>To use the page from another device, put a tunnel or proxy you trust in front of it and name the host it will be reached through:</p>
+<pre class="code"><code>claude-restyle --ui-host my-mac.example.ts.net
+tailscale serve --bg 4777</code></pre>
+<p>With <code>--ui-host</code>, every request needs the secret token in the link that <code>claude-restyle</code> prints (it moves to a cookie on the first visit). The token is new on each run unless you set <code>CLAUDE_RESTYLE_TOKEN</code>. The server still listens on <code>127.0.0.1</code> only; it is the tunnel that carries the page.</p>
+<p>In the page, <code>Fit window</code> (or <code>?fit</code> in the address) makes the app lay itself out for the browser window instead of the terminal, which garbles the terminal view until the browser disconnects.</p>
+<h2 id="how-it-works">How it works</h2>
+<figure class="win film"><video controls preload="none" poster="../assets/explainer-poster.webp" width="1920" height="1080" aria-label="A three-minute video explains the mechanism"><source src="../media/claude-code-restyle-explainer.mp4" type="video/mp4"></video></figure>
+<p>Claude Code is a Bun standalone executable. Its terminal renderer (a fork of Ink) is bundled and minified into one of about 3,000 embedded JavaScript chunks, so there is no module to swap by name. Three facts make a swap possible anyway:</p>
+<ol><li>The executable honours <code>BUN_OPTIONS</code>, so <code>--preload hook.js</code> runs our code inside the process before the CLI starts. That is all <code>bin/claude-restyle.js</code> does beyond choosing a port: it sets that variable and runs <code>claude</code>.</li><li>The embedded chunks are readable from inside the process at <code>/$bunfs/root/</code>.</li><li>Resolver plugins see dynamic <code>import()</code> and <code>require()</code> calls made by embedded code, but not static imports between embedded chunks.</li></ol>
+<p><code>hook.js</code> finds the renderer chunk by a structural anchor (the <code>getRootHostContext</code> key of the React reconciler host config), then writes patched copies of that chunk and of every chunk that imports it (about 340 files, 11 MB) to <code>~/.cache/claude-code-restyle/&lt;build&gt;/</code>, with their import specifiers pointing at each other. A resolver plugin sends the CLI's dynamic imports to those copies. The cache is built once per Claude Code build, so it survives updates by rebuilding itself.</p>
+<p>The patch itself is two expressions. One passes the host config through a wrapper, which forwards every call to the original terminal host config and records it as an op: create, insert, remove, props, text, hidden. The other reports the text cursor, which the app declares to the renderer instead of keeping it in the tree. Ops go over a WebSocket to the page (in <code>page/</code>: <code>client.html</code>, <code>client.css</code>, <code>client.js</code>, plus <code>flow.js</code> for what only the document view needs), which maps host nodes to elements: <code>ink-box</code> becomes a flexbox <code>div</code>, <code>ink-text</code> a block of text, <code>ink-virtual-text</code> a <code>span</code>, terminal borders become CSS borders, and cell counts become multiples of a measured character cell.</p>
+<p>Input goes the other way as the bytes a terminal would send: keys, bracketed paste, and SGR mouse reports for wheel, click and hover. They are pushed into <code>process.stdin</code>, so the app's own input parser and hit testing handle them.</p>
+<h2 id="the-document-view">The document view</h2>
+<p>Grid mode (<code>--ui-grid</code>) imitates the app's layout cell for cell, because the fullscreen app expresses four things in cells: where a click landed, how far a box is scrolled, how tall each message is (it only mounts the visible ones) and how tall the screen is. Give one message extra padding and all four drift.</p>
+<p>The default view, called flow mode in the code, removes those dependencies instead of translating them:</p>
+<ul><li><b>No fullscreen.</b> The launcher sets <code>CLAUDE_CODE_DISABLE_ALTERNATE_SCREEN=1</code>. In that mode the app keeps the whole transcript in the tree as one column, with no scroll boxes, no virtualization and no fixed height, so the page scrolls natively and the prompt is pinned with <code>position: sticky</code>.</li><li><b>Named sections.</b> The host tree has no semantics, but the React components above each host node carry them in their props. <code>hook.js</code> reads those from the fiber it is handed in <code>createInstance</code> and tags the element: <code>data-kind</code> (user, assistant, system), <code>data-part</code> (text, tool_use, tool_result, thinking), <code>data-tool</code>, <code>data-md</code> (prose, code, list_item, table, blockquote). It keys on prop names, which survive minification, not component names, which do not.</li><li><b>Spacing as custom properties.</b> The app's margins, padding and gaps reach the page as <code>--mt</code>, <code>--pl</code>, <code>--rg</code> and so on, applied by one base rule, so an ordinary theme rule replaces them on any element.</li><li><b>Clicks by element.</b> The app ignores mouse reports outside fullscreen, so a click names the element it hit and the hook runs the renderer's own bubbling over the <code>onClick</code> handlers above it. Clicking in the prompt places the caret.</li><li><b>Real tables.</b> A markdown table arrives as box-drawing text padded for a fixed number of columns. The page reads that text back into a <code>&lt;table&gt;</code>, keeping inline styling and alignment; anything that does not parse as a grid stays as drawn.</li><li><b>Columns in any font.</b> Menus and dialogs line their columns up by padding text with spaces, which only works in a monospace font. The page cuts such text at each run of spaces and sizes the run so it ends at the cell the app meant, like a tab stop. The slash menu, <code>/model</code> and <code>/plugins</code> can then be set in a proportional font and stay aligned.</li><li><b>Slots.</b> After the messages, the app's main column ends with a slot for the prompt and one for whatever dialog replaces it. They are marked <code>data-dock=&quot;prompt&quot;</code> and <code>data-dock=&quot;dialog&quot;</code>, which is what lets a theme draw each as a card and keep the prompt pinned.</li></ul>
+<p>What still comes from the app's column count is the prompt input, which the app wraps itself: it stays monospace at the size cells are measured in, and <code>Fit window</code> measures the prompt row, wherever the theme put it. Code, tool output and anything drawn with box characters stay monospace because their characters must line up.</p>
+<p>To tell code blocks from prose, the launcher also passes <code>--settings '{&quot;maxProseWidth&quot;:9999}'</code>. With a prose width set, Claude Code renders code blocks as their own boxes, and one more patch in <code>hook.js</code> passes the markdown renderer's block kind on as a prop.</p>
+<h2 id="styling">Styling</h2>
+<p><code>theme.css</code> (yours in <code>~/.claude-restyle/</code>, which starts as a copy of the bundled <code>page/theme.css</code>) is loaded after the built-in styles, and saving it restyles open pages immediately (the <code>theme.css</code> button in the page turns it off for comparison). The file's header comment lists the selector hooks. The rule of thumb in grid mode: the app lays itself out on a character grid and clicks are mapped back through that grid, so anything that only paints is free (colours, radius, shadows, gradients, transitions), anything that resizes every cell together is fine (font, font size, <code>--rh</code>, body padding), and resizing individual elements makes the page drift from the layout the app believes in. In flow mode that last limit is gone: the second half of <code>theme.css</code> gives each kind of section its own spacing and type.</p>
+<p>Every colour the app uses is routed through a custom property, so <code>rgb(215,119,87)</code> can be remapped with <code>--c-215-119-87</code>. Runs of box-drawing and block characters are stretched to the row height, so tables and the logo stay solid when rows get taller.</p>
+<p>The picture in the header is marked <code>data-logo</code>, and the bundled theme draws <code>logo.svg</code> in its place: put your own <code>logo.svg</code> in <code>~/.claude-restyle/</code>, or set <code>--logo</code> to another image. The app's <code>❯</code> marker is marked <code>.pointer</code>; the bundled theme hides it in flow mode and shows the selected row of a list as a pill.</p>
+<h2 id="limits">Limits</h2>
+<ul><li>In grid mode the terminal renderer is the layout brain: app components ask it for sizes and scroll positions, so the page is laid out on the same character grid, and tables stay box-drawing text.</li><li>In flow mode the terminal shows the classic (non-fullscreen) app, in-app mouse features are off, and old messages are never unmounted, so a very long session means a very large page.</li><li>Text wraps by browser rules, so long lines can break at slightly different places than in the terminal.</li><li>Border titles and IME composition are not handled.</li><li>The agent view is switched off by the launcher (<code>CLAUDE_CODE_DISABLE_AGENT_VIEW=1</code>): it attaches the terminal to a background session drawn by another process, so the page would go blank.</li><li>The patched copies live in <code>~/.cache/claude-code-restyle/</code>, about 11 MB per Claude Code build; those of builds not started for two weeks are removed when a new one is written.</li><li>It depends on Claude Code internals (the host config shape, a few node field names, the prop names behind the section tags). A release that changes the anchors in <code>hook.js</code> needs them updated; one that renames props leaves sections untagged but still drawn.</li></ul>
+<h2 id="license">License</h2>
+<p>MIT. See <a href="LICENSE">LICENSE</a>.</p>
+</article>
+</main>
+
+<footer class="wrap">
+  <p><span class="mark">claude-code-<b>restyle</b></span> is an independent open-source project, released under the MIT licence. The source is on <a href="https://github.com/montaguegabe/claude-code-restyle">GitHub</a> and the package on <a href="https://www.npmjs.com/package/claude-code-restyle">npm</a>. Read the <a href="./">documentation</a>.</p>
+  <p>It is not affiliated with, endorsed by or sponsored by Anthropic. Claude and Claude Code are trademarks of Anthropic, PBC.</p>
+</footer>
+
+</body>
+</html>

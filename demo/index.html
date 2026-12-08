@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Claude Code Restyle</title>
+<link rel="stylesheet" href="client.css">
+<!-- User styling, loaded last so it wins. See theme.css for what is safe to change. -->
+<link id="user-theme" rel="stylesheet" href="theme.css">
+<link rel="stylesheet" href="demo.css">
+<!-- What the website's CSS box holds. -->
+<style id="restyle"></style>
+</head>
+<body>
+<header id="bar">
+  <span id="dot"></span><span id="title">Claude Code</span>
+  <span id="notice" hidden></span>
+  <span id="controls">
+    <button id="fit" aria-pressed="false" title="Lay the app out for this window instead of the terminal's size">Fit window</button>
+    <button id="theme" title="Switch light and dark">Light/dark</button>
+    <button id="styled" aria-pressed="true" title="Turn theme.css on or off">theme.css</button>
+  </span>
+</header>
+<span id="probe"></span>
+<div id="stage"><div id="caret" hidden></div></div>
+
+<script src="replay.js"></script>
+<script src="client.js"></script>
+<script src="flow.js"></script>
+</body>
+</html>

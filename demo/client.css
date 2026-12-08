@@ -1,0 +1,132 @@
+:root {
+  --bg: #ffffff; --fg: #1c1c1c; --chrome: #f1f1ee; --chrome-fg: #55554f; --accent: #d97757;
+  --a0: #000000; --a1: #c5221f; --a2: #1e8e3e; --a3: #b06000; --a4: #1a73e8; --a5: #a142f4; --a6: #129eaf; --a7: #9a9a9a;
+  --a8: #5f6368; --a9: #d93025; --a10: #188038; --a11: #c26401; --a12: #1967d2; --a13: #8430ce; --a14: #0b8c9c; --a15: #dadce0;
+  --rh: 17px; --cw: 8.43px; --bar-h: 34px;
+}
+:root[data-theme="dark"] {
+  --bg: #1b1b1a; --fg: #e8e6e1; --chrome: #262624; --chrome-fg: #a8a69f;
+  --a0: #000000; --a1: #f28b82; --a2: #81c995; --a3: #fdd663; --a4: #8ab4f8; --a5: #c58af9; --a6: #78d9ec; --a7: #dadce0;
+  --a8: #80868b; --a9: #ee675c; --a10: #5bb974; --a11: #fcc934; --a12: #669df6; --a13: #af5cf7; --a14: #4ecde6; --a15: #ffffff;
+}
+html, body { height: 100%; }
+body {
+  margin: 0; box-sizing: border-box; background: var(--bg); color: var(--fg); overflow: auto;
+  font: 14px/var(--rh) "SF Mono", Menlo, Monaco, "Cascadia Mono", Consolas, monospace;
+  font-variant-ligatures: none; -webkit-font-smoothing: antialiased;
+}
+#stage { position: relative; cursor: default; }
+/* Text can be selected, so it gets the I-beam. Things that act on a click
+   keep the pointer, and the prompt is a place to type. */
+.text, .raw, .md-table { cursor: text; }
+.clickable, .clickable :is(.text, .raw), a, a * { cursor: pointer; }
+.clickable:has([data-kind="prompt-input"]), .clickable:has([data-kind="prompt-input"]) .text { cursor: text; }
+.root { display: flex; flex-direction: column; position: relative; }
+
+/* The app's spacing arrives in these properties rather than as inline
+   margin and padding, so a theme rule can replace it on any element. */
+@property --mt { syntax: "*"; inherits: false; }
+@property --mr { syntax: "*"; inherits: false; }
+@property --mb { syntax: "*"; inherits: false; }
+@property --ml { syntax: "*"; inherits: false; }
+@property --pt { syntax: "*"; inherits: false; }
+@property --pr { syntax: "*"; inherits: false; }
+@property --pb { syntax: "*"; inherits: false; }
+@property --pl { syntax: "*"; inherits: false; }
+@property --rg { syntax: "*"; inherits: false; }
+@property --cg { syntax: "*"; inherits: false; }
+
+/* Yoga defaults that differ from CSS flexbox defaults. */
+.box {
+  display: flex; position: relative; box-sizing: border-box;
+  min-width: 0; min-height: 0; align-content: flex-start; flex-shrink: 0;
+  margin: var(--mt, 0px) var(--mr, 0px) var(--mb, 0px) var(--ml, 0px);
+  padding: var(--pt, 0px) var(--pr, 0px) var(--pb, 0px) var(--pl, 0px);
+  row-gap: var(--rg, 0px); column-gap: var(--cg, 0px);
+}
+.text { display: block; min-width: 0; flex-shrink: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.text.truncate { white-space: pre; overflow: hidden; text-overflow: ellipsis; }
+.raw { margin: 0; font: inherit; white-space: pre; flex-shrink: 0; overflow: hidden; }
+.draw { display: inline-block; transform: scaleY(var(--stretch, 1)); }
+.hidden { display: none !important; }
+.inverse { background: var(--fg); color: var(--bg); }
+a { color: inherit; text-decoration: underline; cursor: pointer; }
+
+/* A terminal border takes one cell per side; draw it as a real CSS border
+   centred in that cell so the grid still lines up. */
+.box.bordered::before {
+  content: ""; position: absolute; pointer-events: none; box-sizing: border-box;
+  top: calc(var(--bt) * var(--rh) / 2); bottom: calc(var(--bb) * var(--rh) / 2);
+  left: calc(var(--bl) * var(--cw) / 2); right: calc(var(--br) * var(--cw) / 2);
+  border-style: var(--bstyle, solid);
+  border-color: var(--bct) var(--bcr) var(--bcb) var(--bcl);
+  border-width: calc(var(--bt) * var(--bw)) calc(var(--br) * var(--bw)) calc(var(--bb) * var(--bw)) calc(var(--bl) * var(--bw));
+  border-radius: var(--brad, 0);
+}
+
+/* The page's own controls: a bar across the top of the window. The app gets
+   the space under it. */
+html { box-sizing: border-box; padding-top: var(--bar-h); }
+#bar {
+  position: fixed; top: 0; left: 0; right: 0; z-index: 10; height: var(--bar-h); box-sizing: border-box;
+  display: flex; align-items: center; gap: 8px; padding: 0 12px; white-space: nowrap; overflow: hidden;
+  font: 12px/1 -apple-system, "Segoe UI", sans-serif; color: var(--chrome-fg);
+  background: var(--chrome); border-bottom: 1px solid color-mix(in srgb, currentColor 18%, transparent);
+}
+#title { font-weight: 600; }
+#dot:not(.on) + #title::after { content: " \00b7 reconnecting\2026"; font-weight: 400; }
+#notice { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; opacity: .7; }
+#controls { margin-left: auto; flex: none; display: flex; gap: 4px; }
+#bar button { font: inherit; color: inherit; background: none; border: 1px solid transparent; border-radius: 5px; padding: 4px 8px; cursor: pointer; }
+#bar button:hover { border-color: currentColor; }
+#bar button[aria-pressed="true"] { background: var(--accent); color: #fff; }
+#dot { flex: none; width: 7px; height: 7px; border-radius: 50%; background: #c5221f; }
+#dot.on { background: #1e8e3e; }
+#caret {
+  position: absolute; width: var(--cw); height: var(--rh); pointer-events: none;
+  background: var(--fg); mix-blend-mode: difference; animation: blink 1.1s steps(1) infinite;
+}
+:root:not([data-theme="dark"]) #caret { background: #fff; }
+@keyframes blink { 50% { opacity: 0; } }
+/* The ruler a cell is measured with. Fixed, so its length adds nothing to
+   what the page can scroll to. */
+#probe { position: fixed; top: 0; left: 0; visibility: hidden; white-space: pre; }
+
+/* Flow mode (the default; --ui-grid turns it off): the app is one column with the whole
+   transcript in it, so the page is a document. It scrolls natively, takes
+   the width it is given, and any section may be resized by a theme. */
+:root[data-mode="flow"] body { height: auto; min-height: 100%; display: flex; flex-direction: column; }
+:root[data-mode="flow"] #stage { flex: 1; display: flex; flex-direction: column; width: 100%; max-width: var(--page-width, none); margin: 0 auto; }
+:root[data-mode="flow"] .root { flex: 1; width: 100%; }
+:root[data-mode="flow"] .box { max-width: 100%; }
+/* Each row of the main column holds one box sized to the terminal's width
+   at the time it was drawn; old messages keep a stale number. */
+:root[data-mode="flow"] [data-scope="Global"] > .box > .box { width: 100% !important; }
+/* Messages the app keeps in the transcript but draws nothing for. */
+:root[data-mode="flow"] [data-scope="Global"] > [data-kind]:not(:has(.text, .raw, table)) { display: none; }
+:root[data-mode="flow"] [data-md="table"], :root[data-mode="flow"] [data-md="code"] { overflow-x: auto; }
+/* Tables rebuilt from the app's box-drawing text, see rebuildTable(). */
+.replaced { display: none; }
+.md-table { border-collapse: collapse; font: inherit; }
+.md-table th, .md-table td {
+  border: 1px solid color-mix(in srgb, currentColor 22%, transparent);
+  padding: 0.3em 0.8em; text-align: left; vertical-align: top; white-space: pre-wrap;
+}
+.md-table th { font-weight: 600; }
+/* The prompt stays in view while the transcript scrolls behind it. A dialog
+   in its place can be taller than the window, so it scrolls with the page. */
+:root[data-mode="flow"] [data-dock="prompt"] { position: sticky; bottom: 0; z-index: 5; background: var(--bg); }
+/* The app shapes the prompt area's text for its own width: clip, never rewrap. */
+:root[data-mode="flow"] [data-dock="prompt"] .text { white-space: pre; overflow: hidden; }
+/* Columns the app aligned with spaces: each gap is sized to end at the cell
+   the app meant, see alignGaps(). A marker cell and its empty twin stay one
+   cell wide, so rows with and without the marker line up. */
+:root[data-mode="flow"] .gap { display: inline-block; white-space: pre; overflow: hidden; vertical-align: top; }
+:root[data-mode="flow"] .text:not([data-md] *) :is(.blank:only-child:not(:has(.gap)), .pointer) {
+  display: inline-block; width: calc(var(--n) * var(--cw)); white-space: pre;
+}
+/* The selected row of a list is not a text field. */
+:has(.pointer) > #caret { display: none; }
+/* A rule drawn as text is as long as the terminal is wide; on a narrower page
+   it is cut off at the edge instead of wrapping into a second, shorter rule. */
+:root[data-mode="flow"] .text:is(.rule, :has(.rule)) { white-space: pre; overflow: hidden; }
